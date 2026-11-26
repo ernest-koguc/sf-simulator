@@ -4,31 +4,29 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { DungeonTabComponent } from './dungeon-tab.component';
 import { DungeonTypeEnum } from '../../services/DungeonSimulator';
+import { SFGameRequestHandler } from '../../services/SFGameRequestHandler';
 import { SessionManager } from '../../services/SessionManager';
 import { WarningService } from '../../services/WarningService';
-import { Fightable } from '../../sfgame/Fightable';
-import { Dungeons } from '../../sfgame/SFGameModels';
+import { Class } from '../../sfgame/SFGameModels';
 
-describe('DungeonTabComponent simulation errors', () => {
+describe('DungeonTabComponent simulation', () => {
   let fixture: ComponentFixture<DungeonTabComponent>;
   let http: HttpTestingController;
-  let fightable: ReturnType<typeof signal<Fightable | null>>;
+  let sessions: SessionManager;
+  let requestHandler: SFGameRequestHandler;
+
+  const initialData = {
+    ownplayersavecharacter: character(1),
+    ownplayersaveequipment: '',
+    dungeonprogresslight: '2/4',
+  };
 
   beforeEach(async () => {
-    fightable = signal({} as Fightable);
-
     await TestBed.configureTestingModule({
       imports: [DungeonTabComponent],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        {
-          provide: SessionManager,
-          useValue: {
-            fightable,
-            current: signal({ dungeons: {} as Dungeons }),
-          },
-        },
         {
           provide: WarningService,
           useValue: {
@@ -38,6 +36,9 @@ describe('DungeonTabComponent simulation errors', () => {
       ],
     }).compileComponents();
 
+    sessions = TestBed.inject(SessionManager);
+    requestHandler = TestBed.inject(SFGameRequestHandler);
+    await digest(initialData);
     fixture = TestBed.createComponent(DungeonTabComponent);
     http = TestBed.inject(HttpTestingController);
   });
@@ -46,17 +47,63 @@ describe('DungeonTabComponent simulation errors', () => {
     http.verify();
   });
 
-  async function nextRequest() {
+  function character(level: number) {
+    const words = new Array<number>(40).fill(0);
+    words[1] = 42;
+    words[3] = level;
+    words[20] = Class.Warrior;
+    return words.join('/');
+  }
+
+  function digest(data: Record<string, string>) {
+    return requestHandler.digestResponse({ req: 'Update', params: null, server: 'test.sfgame.net', data });
+  }
+
+  async function waitForSimulation() {
     fixture.detectChanges();
     await fixture.whenStable();
     await new Promise(resolve => setTimeout(resolve, 550));
     fixture.detectChanges();
+  }
+
+  async function nextRequest() {
+    await waitForSimulation();
     return http.expectOne(request => request.url.endsWith('/api/dungeon/simulate'));
   }
 
   function alert(): HTMLElement | null {
     return fixture.nativeElement.querySelector('[role="alert"]');
   }
+
+  it('resimulates only when combat stats or dungeon progress change', async () => {
+    (await nextRequest()).flush([]);
+    const fightable = sessions.fightable();
+    const dungeons = sessions.dungeons();
+
+    await digest({ ownplayername: 'Test player' });
+    await waitForSimulation();
+    http.expectNone(request => request.url.endsWith('/api/dungeon/simulate'));
+
+    const petSave = new Array<number>(228).fill(0);
+    petSave[223] = 1;
+    await digest({ ...initialData, ownpets: petSave.join('/') });
+    await waitForSimulation();
+    expect(sessions.fightable()).toBe(fightable);
+    expect(sessions.dungeons()).toBe(dungeons);
+    http.expectNone(request => request.url.endsWith('/api/dungeon/simulate'));
+
+    await digest({ ownplayersavecharacter: character(2) });
+    const combatUpdate = await nextRequest();
+    expect(combatUpdate.request.body.Player.Level).toBe(2);
+    combatUpdate.flush([]);
+    const leveledFightable = sessions.fightable();
+
+    await digest({ dungeonprogresslight: '3' });
+    const progressUpdate = await nextRequest();
+    expect(progressUpdate.request.body.DungeonState.Light).toEqual([3, 4]);
+    expect(sessions.fightable()).toBe(leveledFightable);
+    progressUpdate.flush([]);
+  });
 
   it('shows a server failure with an icon and recovers when Retry succeeds', async () => {
     const request = await nextRequest();
@@ -133,7 +180,7 @@ describe('DungeonTabComponent simulation errors', () => {
     fixture.detectChanges();
     expect(alert()).not.toBeNull();
 
-    fightable.set({ Level: 2 } as Fightable);
+    await digest({ ownplayersavecharacter: character(2) });
     const updated = await nextRequest();
     expect(updated.request.body.Player.Level).toBe(2);
     expect(alert()).toBeNull();
@@ -144,11 +191,8 @@ describe('DungeonTabComponent simulation errors', () => {
   });
 
   it('does not show an API error or make a request without character data', async () => {
-    fightable.set(null);
-    fixture.detectChanges();
-    await fixture.whenStable();
-    await new Promise(resolve => setTimeout(resolve, 550));
-    fixture.detectChanges();
+    sessions.currentId.set(null);
+    await waitForSimulation();
 
     expect(fixture.componentInstance.simulation().status).toBe('idle');
     expect(alert()).toBeNull();

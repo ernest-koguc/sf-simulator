@@ -1,4 +1,4 @@
-import { computed, Injectable, signal, WritableSignal } from '@angular/core';
+import { computed, Injectable, signal, ValueEqualityFn, WritableSignal } from '@angular/core';
 import {
   CharacterStatus, DailyTask, DailyTaskReward, Dungeons, Equipment, EventType,
   Expedition, Guild, OwnPlayerSave, Pets, PortalProgress, Potion, ToiletState, Tower, Witch,
@@ -10,19 +10,33 @@ export class SessionManager {
   public sessions: WritableSignal<Record<string, SessionData>> = signal({});
   public currentId: WritableSignal<string | null> = signal(null);
 
-  public fightable = computed(() => {
-    const current = this.current();
-    if (!current?.ownPlayerSave || !current.ownItems || !current.dungeons) {
-      return null;
-    }
-    return new Fightable(current.ownPlayerSave, current.ownItems, current.companionItems,
-      current.tower, current.hasEternalPotion, current.potions, current.pets);
-  });
-
-  public current = computed(() => {
+  public readonly current = computed(() => {
     const id = this.currentId();
     return id === null ? null : this.sessions()[id] ?? null;
   });
+
+  public readonly dungeons = this.select(session => session.dungeons);
+
+  private readonly fightableInputs = this.select(
+    ({ ownPlayerSave, ownItems, companionItems, tower, hasEternalPotion, potions, pets }) =>
+      ({ ownPlayerSave, ownItems, companionItems, tower, hasEternalPotion, potions, pets }),
+  );
+
+  public readonly fightable = computed(() => {
+    const inputs = this.fightableInputs();
+    if (!inputs?.ownPlayerSave || !inputs.ownItems) {
+      return null;
+    }
+    return new Fightable(inputs.ownPlayerSave, inputs.ownItems, inputs.companionItems,
+      inputs.tower, inputs.hasEternalPotion, inputs.potions, inputs.pets);
+  }, { equal: equalSessionValue });
+
+  public select<T>(project: (session: SessionData) => T, equal: ValueEqualityFn<T | null> = equalSessionValue) {
+    return computed(() => {
+      const session = this.current();
+      return session === null ? null : project(session);
+    }, { equal });
+  }
 
   public updateCurrent(update: (data: SessionData) => void) {
     const currentId = this.currentId();
@@ -33,6 +47,25 @@ export class SessionManager {
     update(currentData);
     this.sessions.update(sessions => ({ ...sessions, [currentId]: currentData }));
   }
+}
+
+function equalSessionValue(left: unknown, right: unknown): boolean {
+  if (Object.is(left, right)) {
+    return true;
+  }
+  if (left === null || right === null || typeof left !== 'object' || typeof right !== 'object'
+    || Object.getPrototypeOf(left) !== Object.getPrototypeOf(right)) {
+    return false;
+  }
+  if (Array.isArray(left) && Array.isArray(right) && left.length !== right.length) {
+    return false;
+  }
+
+  const leftFields = left as Record<string, unknown>;
+  const rightFields = right as Record<string, unknown>;
+  const keys = Object.keys(leftFields);
+  return keys.length === Object.keys(rightFields).length && keys.every(key =>
+    Object.hasOwn(rightFields, key) && equalSessionValue(leftFields[key], rightFields[key]));
 }
 
 export function createSessionData(): SessionData {

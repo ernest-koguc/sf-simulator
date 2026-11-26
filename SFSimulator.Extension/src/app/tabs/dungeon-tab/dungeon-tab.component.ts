@@ -4,7 +4,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { HlmAlertImports } from '@spartan-ng/helm/alert';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmSpinner } from '@spartan-ng/helm/spinner';
-import { catchError, distinctUntilChanged, map, of, startWith, switchMap } from 'rxjs';
+import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import { lucideCircleAlert, lucideRefreshCw } from '@ng-icons/lucide';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { BigNumberPipe } from '../../pipes/big-number.pipe';
@@ -41,7 +41,7 @@ export class DungeonTabComponent {
 
   private readonly simulationInput = computed(() => ({
     fightable: this.sessionManager.fightable(),
-    dungeons: this.sessionManager.current()?.dungeons,
+    dungeons: this.sessionManager.dungeons(),
     manualTrigger: this.manualTrigger(),
   }));
 
@@ -52,12 +52,6 @@ export class DungeonTabComponent {
   }
 
   private readonly simulation$ = toObservable(this.simulationInput).pipe(
-    distinctUntilChanged((a, b) =>
-      a.fightable === b.fightable &&
-      a.dungeons === b.dungeons &&
-      a.manualTrigger === b.manualTrigger
-    ),
-
     debounceWithMaxWait(500, 5000),
 
     switchMap(({ fightable, dungeons }) => {
