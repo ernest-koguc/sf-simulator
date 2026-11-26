@@ -22,7 +22,7 @@ import { SettingsService } from '../../services/SettingsService';
     }
   `,
   template: `
-    <ng-scrollbar hlm [appearance]="appearance()" [style.height.px]="settings.maxHeight()">
+    <ng-scrollbar hlm [appearance]="appearance()" [style.height.px]="settings.height()">
       <div class="pr-3" [class.h-full]="fullHeight()">
         <ng-content />
       </div>

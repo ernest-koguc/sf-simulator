@@ -22,7 +22,7 @@ export class SettingsService {
   public readonly ready = this.loaded.asReadonly();
   public readonly position = computed(() => this.settings().position);
   public readonly opacity = computed(() => this.settings().opacity);
-  public readonly maxHeight = computed(() => this.settings().maxHeight);
+  public readonly height = computed(() => this.settings().maxHeight);
 
   public initializePosition(initialPosition: WindowPosition, availableSpace: WindowPosition): void {
     if (this.position() !== null) {
@@ -48,9 +48,9 @@ export class SettingsService {
     }
   }
 
-  public setMaxHeight(maxHeight: number): void {
-    if (Number.isFinite(maxHeight)) {
-      this.save({ maxHeight: normalizeMaxHeight(maxHeight) });
+  public setHeight(height: number): void {
+    if (Number.isFinite(height)) {
+      this.save({ maxHeight: normalizeHeight(height) });
     }
   }
 
@@ -123,7 +123,7 @@ function normalizeSettings(saved: Partial<WindowSettings> | null): WindowSetting
       ? normalizeOpacity(saved.opacity)
       : DEFAULT_SETTINGS.opacity,
     maxHeight: typeof saved?.maxHeight === 'number' && Number.isFinite(saved.maxHeight)
-      ? normalizeMaxHeight(saved.maxHeight)
+      ? normalizeHeight(saved.maxHeight)
       : DEFAULT_SETTINGS.maxHeight,
   };
 }
@@ -143,6 +143,6 @@ function normalizeOpacity(opacity: number): number {
   return Math.min(1, Math.max(MIN_WINDOW_OPACITY, opacity));
 }
 
-function normalizeMaxHeight(maxHeight: number): number {
-  return Math.max(MIN_TAB_HEIGHT, Math.round(maxHeight));
+function normalizeHeight(height: number): number {
+  return Math.max(MIN_TAB_HEIGHT, Math.round(height));
 }

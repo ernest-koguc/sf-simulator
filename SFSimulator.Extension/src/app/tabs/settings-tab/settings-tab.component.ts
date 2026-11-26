@@ -16,8 +16,8 @@ export class SettingsTabComponent {
   protected readonly minOpacityPercent = MIN_WINDOW_OPACITY * 100;
   protected readonly opacityPercent = computed(() => Math.round(this.settings.opacity() * 100));
 
-  protected updateMaxHeight(input: HTMLInputElement): void {
-    this.settings.setMaxHeight(input.valueAsNumber);
-    input.valueAsNumber = this.settings.maxHeight();
+  protected updateHeight(input: HTMLInputElement): void {
+    this.settings.setHeight(input.valueAsNumber);
+    input.valueAsNumber = this.settings.height();
   }
 }
