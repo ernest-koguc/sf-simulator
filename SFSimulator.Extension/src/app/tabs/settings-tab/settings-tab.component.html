@@ -1,4 +1,20 @@
-<div hlmAlert variant='default' class='mt-5'>
-  <ng-icon name='lucideConstruction' aria-hidden='true' />
-  <h3 hlmAlertTitle>Settings tab will come soon!</h3>
+<div hlmFieldGroup class="gap-5">
+  <div hlmField>
+    <div class="flex items-center justify-between gap-2">
+      <span hlmFieldTitle>Window opacity</span>
+      <span class="text-muted-foreground tabular-nums">{{ opacityPercent() }}%</span>
+    </div>
+    <hlm-slider [min]="minOpacityPercent" [max]="100" [value]="[opacityPercent()]"
+      (valueChange)="settings.setOpacity($event[0] / 100)" />
+  </div>
+  <div hlmField>
+    <label hlmFieldLabel for="sf-lab-max-height">Maximum tab height</label>
+    <div class="flex items-center gap-2">
+      <input hlmInput #height id="sf-lab-max-height" type="number" [min]="minHeight"
+        [value]="settings.maxHeight()" (change)="updateMaxHeight(height)"
+        class="w-28 tabular-nums" />
+      <span class="text-muted-foreground">px</span>
+    </div>
+    <p class="text-xs text-muted-foreground">Minimum {{ minHeight }}px. Tabs shrink to fit the game window.</p>
+  </div>
 </div>

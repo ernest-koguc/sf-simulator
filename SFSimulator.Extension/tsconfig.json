@@ -49,6 +49,18 @@
       ],
       "@spartan-ng/helm/alert": [
         "./src/app/shared/alert/src/index.ts"
+      ],
+      "@spartan-ng/helm/slider": [
+        "./src/app/shared/slider/src/index.ts"
+      ],
+      "@spartan-ng/helm/input": [
+        "./src/app/shared/input/src/index.ts"
+      ],
+      "@spartan-ng/helm/field": [
+        "./src/app/shared/field/src/index.ts"
+      ],
+      "@spartan-ng/helm/label": [
+        "./src/app/shared/label/src/index.ts"
       ]
     }
   },

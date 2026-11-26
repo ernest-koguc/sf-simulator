@@ -1,22 +1,28 @@
-import { computed, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
+import { SfLabDatabase, type WindowPosition, type WindowSettings } from '../storage/SfLabDatabase';
 
-export interface WindowPosition {
-  readonly x: number;
-  readonly y: number;
-}
+export const MIN_TAB_HEIGHT = 200;
+export const MIN_WINDOW_OPACITY = 0.45;
 
-interface WindowSettings {
-  position: WindowPosition | null;
-  opacity: number;
-}
+const DEFAULT_SETTINGS: WindowSettings = {
+  position: null,
+  opacity: 0.9,
+  maxHeight: 460,
+};
 
 @Injectable({ providedIn: 'root' })
 export class SettingsService {
-  private readonly storageKey = 'sf-lab.settings';
-  private readonly settings = signal<WindowSettings>(this.load());
+  private readonly database = inject(SfLabDatabase);
+  private readonly legacyStorageKey = 'sf-lab.settings';
+  private readonly settings = signal<WindowSettings>(DEFAULT_SETTINGS);
+  private readonly loaded = signal(false);
+  private pendingChanges?: Partial<WindowSettings>;
+  private saveQueue = this.load();
 
+  public readonly ready = this.loaded.asReadonly();
   public readonly position = computed(() => this.settings().position);
   public readonly opacity = computed(() => this.settings().opacity);
+  public readonly maxHeight = computed(() => this.settings().maxHeight);
 
   public initializePosition(initialPosition: WindowPosition, availableSpace: WindowPosition): void {
     if (this.position() !== null) {
@@ -30,54 +36,113 @@ export class SettingsService {
   }
 
   public setPosition(position: WindowPosition): void {
-    if (!Number.isFinite(position.x) || !Number.isFinite(position.y)) {
-      return;
+    const normalized = normalizePosition(position);
+    if (normalized) {
+      this.save({ position: normalized });
     }
-
-    this.save({
-      ...this.settings(),
-      position: {
-        x: Math.min(1, Math.max(0, position.x)),
-        y: Math.min(1, Math.max(0, position.y)),
-      },
-    });
   }
 
   public setOpacity(opacity: number): void {
-    if (!Number.isFinite(opacity)) {
+    if (Number.isFinite(opacity)) {
+      this.save({ opacity: normalizeOpacity(opacity) });
+    }
+  }
+
+  public setMaxHeight(maxHeight: number): void {
+    if (Number.isFinite(maxHeight)) {
+      this.save({ maxHeight: normalizeMaxHeight(maxHeight) });
+    }
+  }
+
+  private async load(): Promise<void> {
+    try {
+      const saved = await this.readAndUpdate();
+      this.settings.set({ ...saved, ...this.pendingChanges });
+    } catch {
+    } finally {
+      this.loaded.set(true);
+    }
+  }
+
+  private save(changes: Partial<WindowSettings>): void {
+    this.settings.update(current => ({ ...current, ...changes }));
+    this.pendingChanges = { ...this.pendingChanges, ...changes };
+    this.saveQueue = this.saveQueue.then(() => this.flushChanges());
+  }
+
+  private async flushChanges(): Promise<void> {
+    const changes = this.pendingChanges;
+    if (!changes) {
       return;
     }
 
-    this.save({ ...this.settings(), opacity: Math.min(1, Math.max(0, opacity)) });
-  }
-
-  private load(): WindowSettings {
-    const settings: WindowSettings = { position: null, opacity: 0.9 };
-
+    this.pendingChanges = undefined;
     try {
-      const saved: Partial<WindowSettings> | null =
-        JSON.parse(localStorage.getItem(this.storageKey) ?? 'null');
-
-      if (saved?.position && Number.isFinite(saved.position.x) && Number.isFinite(saved.position.y)) {
-        settings.position = {
-          x: Math.min(1, Math.max(0, saved.position.x)),
-          y: Math.min(1, Math.max(0, saved.position.y)),
-        };
-      }
-
-      if (typeof saved?.opacity === 'number' && Number.isFinite(saved.opacity)) {
-        settings.opacity = Math.min(1, Math.max(0, saved.opacity));
-      }
-    } catch { }
-
-    return settings;
+      await this.readAndUpdate(changes);
+    } catch {
+      this.pendingChanges = { ...changes, ...(this.pendingChanges ?? {}) };
+    }
   }
 
-  private save(settings: WindowSettings): void {
-    this.settings.set(settings);
+  private async readAndUpdate(changes?: Partial<WindowSettings>): Promise<WindowSettings> {
+    const database = await this.database.open();
+    const transaction = database.transaction('settings', 'readwrite');
+    const [result] = await Promise.all([
+      transaction.store.get('window').then(async stored => {
+        const legacy = stored ? null : this.readLegacySettings();
+        const settings = { ...normalizeSettings(stored ?? legacy), ...changes };
+        if (!stored || changes) {
+          await transaction.store.put(settings, 'window');
+        }
+        return { settings, legacy };
+      }),
+      transaction.done,
+    ]);
 
+    if (result.legacy) {
+      try {
+        localStorage.removeItem(this.legacyStorageKey);
+      } catch { }
+    }
+    return result.settings;
+  }
+
+  private readLegacySettings(): Partial<WindowSettings> | null {
     try {
-      localStorage.setItem(this.storageKey, JSON.stringify(settings));
-    } catch { }
+      return JSON.parse(localStorage.getItem(this.legacyStorageKey) ?? 'null');
+    } catch {
+      return null;
+    }
   }
+}
+
+function normalizeSettings(saved: Partial<WindowSettings> | null): WindowSettings {
+  return {
+    position: normalizePosition(saved?.position),
+    opacity: typeof saved?.opacity === 'number' && Number.isFinite(saved.opacity)
+      ? normalizeOpacity(saved.opacity)
+      : DEFAULT_SETTINGS.opacity,
+    maxHeight: typeof saved?.maxHeight === 'number' && Number.isFinite(saved.maxHeight)
+      ? normalizeMaxHeight(saved.maxHeight)
+      : DEFAULT_SETTINGS.maxHeight,
+  };
+}
+
+function normalizePosition(position: WindowPosition | null | undefined): WindowPosition | null {
+  if (!position || !Number.isFinite(position.x) || !Number.isFinite(position.y)) {
+    return null;
+  }
+
+  return {
+    x: Math.min(1, Math.max(0, position.x)),
+    y: Math.min(1, Math.max(0, position.y)),
+  };
+}
+
+function normalizeOpacity(opacity: number): number {
+  return Math.min(1, Math.max(MIN_WINDOW_OPACITY, opacity));
+}
+
+function normalizeMaxHeight(maxHeight: number): number {
+  return Math.max(MIN_TAB_HEIGHT, Math.round(maxHeight));
 }

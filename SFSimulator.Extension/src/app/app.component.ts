@@ -6,7 +6,8 @@ import { SFGameRequest } from './sfgame/SFGameModels';
 import { SFGameRequestHandler } from './services/SFGameRequestHandler';
 import { DungeonSimulator } from './services/DungeonSimulator';
 import { SessionManager } from './services/SessionManager';
-import { SettingsService, WindowPosition } from './services/SettingsService';
+import { SettingsService } from './services/SettingsService';
+import type { WindowPosition } from './storage/SfLabDatabase';
 import { DungeonTabComponent } from './tabs/dungeon-tab/dungeon-tab.component';
 import { DailiesTabComponent } from './tabs/dailies-tab/dailies-tab.component';
 import { lucideHistory, lucideHome, lucideMaximize2, lucideMinus, lucideSettings } from '@ng-icons/lucide';
@@ -74,7 +75,7 @@ export class AppComponent {
 
         if (this.minimized()) {
           drag.setFreeDragPosition({ x: 0, y: 0 });
-        } else {
+        } else if (this.settings.ready()) {
           this.observeWindowSize(drag, onCleanup);
         }
       },
