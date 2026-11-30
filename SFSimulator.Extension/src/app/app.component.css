@@ -56,11 +56,12 @@
 }
 
 .extension-panel-minimized {
-  top: 50%;
+  --minimized-position: 50%;
+  top: var(--minimized-position);
   left: auto;
   right: 0;
   width: max-content;
-  translate: 0 -50%;
+  translate: 0 calc(-1 * var(--minimized-position));
   border-top-right-radius: 0;
   border-bottom-right-radius: 0;
 }
@@ -76,7 +77,6 @@
 
 .extension-panel-minimized .extension-title {
   flex-direction: column;
-  cursor: default;
 }
 
 .extension-panel-minimized .extension-title-text {

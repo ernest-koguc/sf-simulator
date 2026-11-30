@@ -74,8 +74,8 @@ export class AppComponent {
         }
 
         if (this.minimized()) {
-          drag.setFreeDragPosition({ x: 0, y: 0 });
-        } else if (this.settings.ready()) {
+          this.positionMinimizedBar(drag);
+        } else {
           this.observeWindowSize(drag, onCleanup);
         }
       },
@@ -92,14 +92,26 @@ export class AppComponent {
   }
 
   public savePosition(event: CdkDragEnd): void {
-    const position = event.source.getFreeDragPosition();
-    const element = event.source.getRootElement();
+    const drag = event.source;
+    const element = drag.getRootElement();
     const boundary = element.parentElement;
 
     if (!boundary) {
       return;
     }
 
+    if (this.minimized()) {
+      const barRect = element.getBoundingClientRect();
+      const boundaryRect = boundary.getBoundingClientRect();
+      const availableHeight = boundaryRect.height - barRect.height;
+      if (availableHeight > 0) {
+        this.settings.setMinimizedPosition((barRect.top - boundaryRect.top) / availableHeight);
+      }
+      this.positionMinimizedBar(drag);
+      return;
+    }
+
+    const position = drag.getFreeDragPosition();
     const space = this.getAvailableSpace(element, boundary);
     const current = this.settings.position();
 
@@ -107,6 +119,12 @@ export class AppComponent {
       x: space.x > 0 ? position.x / space.x : current?.x ?? 1,
       y: space.y > 0 ? position.y / space.y : current?.y ?? 0,
     });
+  }
+
+  private positionMinimizedBar(drag: CdkDrag): void {
+    const position = this.settings.minimizedPosition();
+    drag.getRootElement().style.setProperty('--minimized-position', `${position * 100}%`);
+    drag.setFreeDragPosition({ x: 0, y: 0 });
   }
 
   private observeWindowSize(drag: CdkDrag, onCleanup: EffectCleanupRegisterFn): void {
@@ -117,18 +135,20 @@ export class AppComponent {
       return;
     }
 
+    const settingsReady = this.settings.ready();
     const updatePosition = () => {
       if (boundary.clientWidth === 0 || boundary.clientHeight === 0) {
         return;
       }
 
       const space = this.getAvailableSpace(element, boundary);
-      this.settings.initializePosition({ x: space.x - 24, y: 80 }, space);
+      const initialPosition = { x: Math.max(0, space.x - 24), y: Math.min(space.y, 80) };
+      if (settingsReady) {
+        this.settings.initializePosition(initialPosition, space);
+      }
+
       const position = this.settings.position();
-      drag.setFreeDragPosition({
-        x: (position?.x ?? 1) * space.x,
-        y: (position?.y ?? 0) * space.y,
-      });
+      drag.setFreeDragPosition(position ? { x: position.x * space.x, y: position.y * space.y } : initialPosition);
     };
 
     const observer = new ResizeObserver(updatePosition);

@@ -8,6 +8,7 @@ export interface WindowPosition {
 
 export interface WindowSettings {
   position: WindowPosition | null;
+  minimizedPosition: number;
   opacity: number;
   maxHeight: number;
 }

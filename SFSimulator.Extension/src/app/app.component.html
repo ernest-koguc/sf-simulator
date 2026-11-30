@@ -2,10 +2,11 @@
 @let isMinimized = minimized();
 <div class="extension-overlay pointer-events-none fixed inset-0 z-2147483647">
   <div tab='home' cdkDrag cdkDragBoundary=".extension-overlay"
-    [cdkDragDisabled]="isMinimized"
+    [cdkDragLockAxis]="isMinimized ? 'y' : null"
     (cdkDragEnded)="savePosition($event)"
     [style.opacity]="isMinimized ? 1 : settings.opacity()"
     [class.extension-panel-minimized]="isMinimized"
+    [class.invisible]="!settings.ready()"
     class="pointer-events-auto absolute top-0 left-0 flex w-100 max-w-full max-h-full flex-col overflow-hidden bg-background text-foreground font-normal rounded-xl shadow-2xl">
     <div class="extension-title-bar flex w-full shrink-0 select-none items-center px-1 py-2">
       <div cdkDragHandle class="extension-title flex flex-1 touch-none items-center cursor-grab active:cursor-grabbing">

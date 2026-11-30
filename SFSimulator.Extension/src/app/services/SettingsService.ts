@@ -6,6 +6,7 @@ export const MIN_WINDOW_OPACITY = 0.45;
 
 const DEFAULT_SETTINGS: WindowSettings = {
   position: null,
+  minimizedPosition: 0.5,
   opacity: 0.9,
   maxHeight: 460,
 };
@@ -21,6 +22,7 @@ export class SettingsService {
 
   public readonly ready = this.loaded.asReadonly();
   public readonly position = computed(() => this.settings().position);
+  public readonly minimizedPosition = computed(() => this.settings().minimizedPosition);
   public readonly opacity = computed(() => this.settings().opacity);
   public readonly height = computed(() => this.settings().maxHeight);
 
@@ -39,6 +41,12 @@ export class SettingsService {
     const normalized = normalizePosition(position);
     if (normalized) {
       this.save({ position: normalized });
+    }
+  }
+
+  public setMinimizedPosition(position: number): void {
+    if (Number.isFinite(position)) {
+      this.save({ minimizedPosition: clampPosition(position) });
     }
   }
 
@@ -119,6 +127,9 @@ export class SettingsService {
 function normalizeSettings(saved: Partial<WindowSettings> | null): WindowSettings {
   return {
     position: normalizePosition(saved?.position),
+    minimizedPosition: typeof saved?.minimizedPosition === 'number' && Number.isFinite(saved.minimizedPosition)
+      ? clampPosition(saved.minimizedPosition)
+      : DEFAULT_SETTINGS.minimizedPosition,
     opacity: typeof saved?.opacity === 'number' && Number.isFinite(saved.opacity)
       ? normalizeOpacity(saved.opacity)
       : DEFAULT_SETTINGS.opacity,
@@ -134,9 +145,13 @@ function normalizePosition(position: WindowPosition | null | undefined): WindowP
   }
 
   return {
-    x: Math.min(1, Math.max(0, position.x)),
-    y: Math.min(1, Math.max(0, position.y)),
+    x: clampPosition(position.x),
+    y: clampPosition(position.y),
   };
+}
+
+function clampPosition(position: number): number {
+  return Math.min(1, Math.max(0, position));
 }
 
 function normalizeOpacity(opacity: number): number {
