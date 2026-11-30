@@ -44,7 +44,7 @@ async function processGameResponse(response: Response): Promise<void> {
     params = atob(params);
   }
 
-  const body = await response.clone().text();
+  const body = (await response.clone().text()).replace(/^[^a-z]+|\|+$/gi, '');
 
   const dictionary: { [key: string]: string } = {};
   const data = body.split('&').reduce((model, item) => {

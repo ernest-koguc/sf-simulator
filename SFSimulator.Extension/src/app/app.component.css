@@ -3,6 +3,9 @@
 @import "tailwindcss";
 @import '@spartan-ng/brain/hlm-tailwind-preset.css';
 
+@theme {
+  --font-sans: "Roboto Variable", sans-serif;
+}
 :host {
   --background: hsl(240 10% 3.9%);
   --foreground: hsl(0 0% 98%);
@@ -82,6 +85,6 @@
 
 @layer base {
   * {
-    @apply border-border;
+    @apply border-border font-sans;
   }
 }

@@ -1,7 +1,6 @@
 import { CharacterStatus, Potion } from '../SFGameModels';
 import { ByteParser } from './ByteParser';
 
-// gamestate/mod.rs: characterstatus, ownplayersavepotions, wheel, dice, arena, charactergroup.
 export function parseCharacterStatus(data: number[]): CharacterStatus {
   const parser = new ByteParser(data);
   return {
@@ -30,8 +29,9 @@ export function parsePotions(data: number[]): Potion[] {
   }).sort((left, right) => right.Size - left.Size);
 }
 
-export function parseWheelSpins(data: number[]): number {
-  return new ByteParser(data).unsignedAt(1, 0xff);
+export function parseWheelSpins(data: number[]): number | null {
+  const spins = data[0];
+  return Number.isSafeInteger(spins) && spins >= 0 ? spins : null;
 }
 
 export function parseDiceGamesRemaining(data: number[]): number {

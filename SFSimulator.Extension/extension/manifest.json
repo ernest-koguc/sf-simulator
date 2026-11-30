@@ -48,7 +48,7 @@
   ],
   "web_accessible_resources": [
     {
-      "resources": [ "main.js", "styles.css" ],
+      "resources": [ "main.js", "styles.css", "media/*.woff2" ],
       "matches": [
         "<all_urls>"
       ]

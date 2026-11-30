@@ -68,16 +68,23 @@ export class SFGameRequestHandler {
       this.sessionManager.updateCurrent(current => { current.playerName = data['ownplayername']; });
     }
 
+    if (data['events'] !== undefined) {
+      const events = parseEvents(parseResponseList(data['events']));
+      if (events !== null) {
+        this.sessionManager.updateCurrent(current => { current.activeEvents = events; });
+      }
+    }
+
     update('owntower', 'tower', parseTower);
     update('ownplayersaveequipment', 'ownItems', parseEquipment);
     update('companionequipment', 'companionItems', words => words.length ? parseCompanionEquipment(words) : null);
     update('ownplayersavepotions', 'hasEternalPotion', parseHasEternalPotion);
     update('ownplayersavepotions', 'potions', parsePotions);
     update('characterstatus', 'characterStatus', parseCharacterStatus);
-    update('wheel', 'wheelSpinsToday', parseWheelSpins);
     update('dice', 'diceGamesRemaining', parseDiceGamesRemaining);
     update('arena', 'arenaFightsToday', parseArenaFights);
     update('charactergroup', 'canAttackHydra', parseCanAttackHydra);
+    update('wheelsresource', 'wheelSpinsToday', parseWheelSpins);
     if (data['owngroupsave'] !== undefined) {
       const guild = parseOwnGroupSave(parseResponseList(data['owngroupsave']));
       this.sessionManager.updateCurrent(current => { current.guild = guild; });
@@ -99,12 +106,6 @@ export class SFGameRequestHandler {
 
     update('witchshop', 'witch', words => parseWitch(words, this.sessionManager.current()?.witch));
     update('ownpets', 'pets', parsePets);
-    if (data['events'] !== undefined) {
-      const events = parseEvents(parseResponseList(data['events']));
-      if (events !== null) {
-        this.sessionManager.updateCurrent(current => { current.activeEvents = events; });
-      }
-    }
     update('dailytaskrewardpreview', 'dailyTasksRewards', parseDailyTaskRewards);
     update('dailytasklist', 'dailyTasks', parseDailyTaskList);
     update('toiletstate', 'toiletState', parseToiletState);

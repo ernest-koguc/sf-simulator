@@ -1,10 +1,12 @@
 {
   "name": "sf-lab",
   "version": "0.0.0",
+  "builders": "builders.json",
   "scripts": {
     "ng": "ng",
     "start": "node scripts/angular.mjs serve",
     "build": "node scripts/angular.mjs build",
+    "build:firefox": "node scripts/angular.mjs build:firefox",
     "watch": "node scripts/angular.mjs build --watch --configuration development",
     "sentry:sourcemaps": "node scripts/sourcemaps.mjs",
     "test": "ng test",
@@ -24,6 +26,7 @@
     "@angular/platform-browser": "^22.2.3",
     "@angular/platform-browser-dynamic": "^22.2.3",
     "@angular/router": "^22.2.3",
+    "@fontsource-variable/roboto": "^5.3.0",
     "@ng-icons/core": "^33.4.0",
     "@ng-icons/lucide": "^33.4.0",
     "@sentry/browser": "11.14.0",
@@ -41,12 +44,14 @@
     "zone.js": "~0.15.0"
   },
   "devDependencies": {
+    "@angular-devkit/architect": "^0.2202.3",
     "@angular/build": "^22.2.3",
     "@angular/cli": "^22.2.3",
     "@angular/compiler-cli": "^22.2.3",
     "@spartan-ng/cli": "1.8.0",
     "@types/chrome": "^0.3.6",
     "@types/jasmine": "~5.1.0",
+    "fflate": "^0.8.3",
     "istanbul-lib-instrument": "^6.0.3",
     "jasmine-core": "~5.6.0",
     "karma": "~6.4.0",

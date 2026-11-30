@@ -28,7 +28,7 @@ export class DailiesTabComponent {
     const guild = current?.guild;
     const portalProgress = current?.portalProgress;
     const characterStatus = current?.characterStatus;
-    if (!current || !ownSave || events === null || events === undefined || !dailyTasksRewards || !dailyTasks) {
+    if (!current || !ownSave) {
       return [];
     }
 
@@ -43,7 +43,7 @@ export class DailiesTabComponent {
       delete dailies[TaskType.DoExpeditions];
     }
 
-    if (ownSave.Level < 100 || !toiletState) {
+    if (ownSave.Level < 100 || !toiletState || !events) {
       delete dailies[TaskType.SacrificeItemInToilet];
     } else {
       const maxAmountOfSacrifices = events.includes(EventType.TidyToiletTime) ? 2 : 1;
@@ -60,9 +60,9 @@ export class DailiesTabComponent {
       dailies[TaskType.PetFights].Progress = `${petFights}/5`;
     }
 
-    const isLuckyDayEvent = events.includes(EventType.LuckyDay);
+    const isLuckyDayEvent = events?.includes(EventType.LuckyDay);
 
-    if (ownSave.Level <= 120 || current.diceGamesRemaining === null) {
+    if (ownSave.Level <= 120 || current.diceGamesRemaining === null || !events) {
       delete dailies[TaskType.DiceGame];
     } else {
       const maxDice = isLuckyDayEvent ? 20 : 10;
@@ -84,12 +84,12 @@ export class DailiesTabComponent {
       dailies[TaskType.CollectAdventuromatic].Completed = tower.Underworld.TimeMachineThirst === 0;
     }
 
-    const maxSpins = isLuckyDayEvent ? 40 : 20;
-    if (current.wheelSpinsToday === null) {
-      delete dailies[TaskType.SpinWheelOfFortune];
-    } else {
-      dailies[TaskType.SpinWheelOfFortune].Completed = current.wheelSpinsToday >= maxSpins;
-      dailies[TaskType.SpinWheelOfFortune].Progress = `${current.wheelSpinsToday}/${maxSpins}`;
+    const wheelSpinsToday = current.wheelSpinsToday;
+    if (wheelSpinsToday !== null) {
+      const maxSpins = isLuckyDayEvent ? 40 : 20;
+      const wheelTask = dailies[TaskType.SpinWheelOfFortune];
+      wheelTask.Completed = wheelSpinsToday >= maxSpins;
+      wheelTask.Progress = `${wheelSpinsToday}/${maxSpins}`;
     }
 
     // SOLO PORTAL
@@ -105,12 +105,16 @@ export class DailiesTabComponent {
       dailies[TaskType.FightHydra].Completed = !current.canAttackHydra;
     }
 
-    const dailyTasksPointsRequired = Math.max(0, ...dailyTasksRewards.map(reward => reward.PointsRequired));
-    const currentPoints = dailyTasks.filter(v => v.Completed).reduce((a, b) => a + b.Points, 0);
-    const allTasksClaimed = dailyTasksRewards.every(r => r.Claimed);
+    if (dailyTasksRewards && dailyTasks) {
+      const dailyTasksPointsRequired = Math.max(0, ...dailyTasksRewards.map(reward => reward.PointsRequired));
+      const currentPoints = dailyTasks.filter(v => v.Completed).reduce((a, b) => a + b.Points, 0);
+      const allTasksClaimed = dailyTasksRewards.every(r => r.Claimed);
 
-    dailies[TaskType.CompleteDailyTasks].Completed = currentPoints >= dailyTasksPointsRequired && allTasksClaimed;
-    dailies[TaskType.CompleteDailyTasks].Progress = `${currentPoints}/${dailyTasksPointsRequired}`;
+      dailies[TaskType.CompleteDailyTasks].Completed = currentPoints >= dailyTasksPointsRequired && allTasksClaimed;
+      dailies[TaskType.CompleteDailyTasks].Progress = `${currentPoints}/${dailyTasksPointsRequired}`;
+    } else {
+      delete dailies[TaskType.CompleteDailyTasks];
+    }
 
     return dailies.filter(_ => true).sort((a, b) => (a.Completed === b.Completed) ? 0 : a.Completed ? 1 : -1);
   });
@@ -122,7 +126,7 @@ export class DailiesTabComponent {
     [TaskType.DiceGame]: { Completed: false, Information: 'Play game of dice', Progress: '' },
     [TaskType.ArenaFights]: { Completed: false, Information: 'Fight in the arena', Progress: '' },
     [TaskType.CollectAdventuromatic]: { Completed: false, Information: 'Collect TFA from Adventuromatic', Progress: '' },
-    [TaskType.SpinWheelOfFortune]: { Completed: false, Information: 'Spin Abawuwu Wheel of Fortune', Progress: '' },
+    [TaskType.SpinWheelOfFortune]: { Completed: false, Information: 'Spin Wheel of Fortune', Progress: 'Awaiting game data' },
     [TaskType.FightSoloPortal]: { Completed: false, Information: 'Fight in Solo Portal', Progress: '' },
     [TaskType.FightHydra]: { Completed: false, Information: 'Fight Hydra', Progress: '' },
     [TaskType.CompleteDailyTasks]: { Completed: false, Information: 'Complete Daily Tasks', Progress: '' },

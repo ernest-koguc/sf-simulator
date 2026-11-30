@@ -1,0 +1,9 @@
+{
+  "builders": {
+    "extension": {
+      "implementation": "./scripts/build-extension.mjs",
+      "schema": "./node_modules/@angular/build/src/builders/application/schema.json",
+      "description": "Build and package the Chromium and Firefox extensions."
+    }
+  }
+}

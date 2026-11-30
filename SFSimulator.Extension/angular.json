@@ -11,7 +11,7 @@
       "prefix": "app",
       "architect": {
         "build": {
-          "builder": "@angular/build:application",
+          "builder": "./:extension",
           "options": {
             "outputPath": "build",
             "index": "src/index.html",
@@ -23,6 +23,11 @@
               {
                 "glob": "**/*",
                 "input": "extension"
+              },
+              {
+                "glob": "LICENSE",
+                "input": "node_modules/@fontsource-variable/roboto",
+                "output": "licenses/roboto"
               }
             ],
             "styles": [

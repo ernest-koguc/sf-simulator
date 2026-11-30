@@ -90,7 +90,7 @@ test('status, potions, wheel, dice, arena and hydra use their separate response 
   assert.equal(status.parseHasEternalPotion(words(10, { 3: 16 })), true);
   assert.equal(status.parseHasEternalPotion(words(9, { 3: 16 })), false);
   assert.equal(status.parseHasEternalPotion(words(10, { 7: 16 })), false);
-  assert.equal(status.parseWheelSpins([999, 14, 0]), 14);
+  assert.equal(status.parseWheelSpins([2, 5, 5, 3, 53, 0]), 2);
   assert.equal(status.parseDiceGamesRemaining([999, 6]), 6);
   assert.equal(status.parseArenaFights([999, 10]), 10);
   assert.equal(status.parseCanAttackHydra([999, 0, 888, 1]), true);
@@ -313,7 +313,7 @@ test('handler routes modern split responses, processes parameterless login, and 
     ownplayersavecharacter: character(), ownplayername: 'Player', timestamp: '1760000000',
     events: [99, (1 << 14), 0, 0, 0, 0, 0, 0],
     characterstatus: words(8, { 5: 11, 6: 3600, 7: 3 }),
-    dice: [0, 2], wheel: [0, 7], arena: [0, 9], charactergroup: [0, 0, 0, 1],
+    dice: [0, 2], wheelsresource: [7, 5, 5, 3, 53, 0], arena: [0, 9], charactergroup: [0, 0, 0, 1],
     ownplayersavepotions: words(10, { 1: 16 }),
     expeditions: [22, 1, 2, 3, 0, 0, 600, 0],
     dungeonprogresslight: [3],
@@ -339,11 +339,11 @@ test('handler routes modern split responses, processes parameterless login, and 
 test('handler keeps account state isolated and reads looked-up class from otherplayersavecharacter', async t => {
   const context = handlerContext();
   t.after(() => context.injector.destroy());
-  await context.handler.digestResponse(request({ ownplayersavecharacter: character(), wheel: [0, 12] }));
-  await context.handler.digestResponse(request({ ownplayersavecharacter: character(43), wheel: [0, 2] }));
+  await context.handler.digestResponse(request({ ownplayersavecharacter: character(), wheelsresource: [12, 5, 5, 3, 53, 0] }));
+  await context.handler.digestResponse(request({ ownplayersavecharacter: character(43), wheelsresource: [2, 5, 5, 3, 53, 0] }));
   assert.equal(context.sessions.current().wheelSpinsToday, 2);
   assert.equal(context.sessions.sessions()['test.sfgame.net-42'].wheelSpinsToday, 12);
-  await context.handler.digestResponse(request({ wheel: [0, 19] }, 'Update', null, 'other.sfgame.net'));
+  await context.handler.digestResponse(request({ wheelsresource: [19, 5, 5, 3, 53, 0] }, 'Update', null, 'other.sfgame.net'));
   assert.equal(context.sessions.current().wheelSpinsToday, 2);
   await context.handler.digestResponse(request({
     otherplayersaveequipment: words(190), otherplayersavecharacter: words(21, { 20: 10 }),

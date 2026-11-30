@@ -17,8 +17,8 @@ Offsets below are zero based integer words, not bytes. The local `parser-referen
 | Character `Strength`, `Dexterity`, `Intelligence`, `Constitution`, `Luck` | Same key, bases `[30..34]` plus additions `[35..39]` | Combat |
 | Status `MaxBeers`, `ThirstLeft`, `UsedBeers` | `gamestate/mod.rs`, `characterstatus[5]`, `[6]`, `[7]` | Daily thirst completion |
 | Eternal life potion flag | `items::parse_active_potions`: lists shorter than 10 words are empty; potion types `[1..3]`, ID 16 is EternalLife | HP calculation |
-| Wheel spins | `gamestate/mod.rs`, `wheel[1]` | Dailies |
-| Dice games remaining | Same file, `dice[1]` | Dailies |
+| Wheel spins | `wheelsresource[0]`, assumed spin count from the supplied second-spin capture | Dailies |
+| Dice games remaining | `gamestate/mod.rs`, `dice[1]` | Dailies |
 | Arena fights today | Same file, `arena[1]` | Dailies |
 | Hydra attack availability | Same file, `charactergroup[3] > 0` | Dailies |
 | Companion `Level` and five attributes | Same file, `owntower`: start `3 + 148*i`, level at start, five attributes at start + 4 | Companion combat; old extra attribute blocks are not added |
