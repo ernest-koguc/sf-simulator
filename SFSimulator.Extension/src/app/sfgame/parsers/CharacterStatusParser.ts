@@ -29,9 +29,22 @@ export function parsePotions(data: number[]): Potion[] {
   }).sort((left, right) => right.Size - left.Size);
 }
 
-export function parseWheelSpins(data: number[]): number | null {
-  const spins = data[0];
-  return Number.isSafeInteger(spins) && spins >= 0 ? spins : null;
+export function parseActiveWheelSpins(data: (number | string)[]): number | null {
+  const parser = new ByteParser(data);
+  const spins = readWheelCount(parser, 2);
+  return spins !== null && spins === readWheelCount(parser, 3) ? spins : null;
+}
+
+function readWheelCount(parser: ByteParser, index: number): number | null {
+  if (parser.remaining <= index) {
+    return null;
+  }
+  try {
+    const count = parser.unsignedAt(index, 0xff, -1);
+    return count < 0 ? null : count;
+  } catch {
+    return null;
+  }
 }
 
 export function parseDiceGamesRemaining(data: number[]): number {

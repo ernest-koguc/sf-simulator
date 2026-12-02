@@ -14,8 +14,8 @@ import { parseOwnGroupSave } from '../sfgame/parsers/OwnGroupSaveParser';
 import { parsePortalProgress } from '../sfgame/parsers/PortalProgressParser';
 import { parseNumberList, parseResponseList } from '../sfgame/parsers/ResponseParser';
 import {
-  parseArenaFights, parseCanAttackHydra, parseCharacterStatus, parseDiceGamesRemaining,
-  parseHasEternalPotion, parsePotions, parseWheelSpins,
+  parseActiveWheelSpins, parseArenaFights, parseCanAttackHydra, parseCharacterStatus, parseDiceGamesRemaining,
+  parseHasEternalPotion, parsePotions,
 } from '../sfgame/parsers/CharacterStatusParser';
 
 @Injectable({ providedIn: 'root' })
@@ -84,7 +84,12 @@ export class SFGameRequestHandler {
     update('dice', 'diceGamesRemaining', parseDiceGamesRemaining);
     update('arena', 'arenaFightsToday', parseArenaFights);
     update('charactergroup', 'canAttackHydra', parseCanAttackHydra);
-    update('wheelsresource', 'wheelSpinsToday', parseWheelSpins);
+    if (data['wheelsactive'] !== undefined) {
+      const wheelSpins = parseActiveWheelSpins(parseResponseList(data['wheelsactive']));
+      if (wheelSpins !== null) {
+        this.sessionManager.updateCurrent(current => { current.wheelSpinsToday = wheelSpins; });
+      }
+    }
     if (data['owngroupsave'] !== undefined) {
       const guild = parseOwnGroupSave(parseResponseList(data['owngroupsave']));
       this.sessionManager.updateCurrent(current => { current.guild = guild; });

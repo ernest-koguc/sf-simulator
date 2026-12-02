@@ -17,7 +17,7 @@ Offsets below are zero based integer words, not bytes. The local `parser-referen
 | Character `Strength`, `Dexterity`, `Intelligence`, `Constitution`, `Luck` | Same key, bases `[30..34]` plus additions `[35..39]` | Combat |
 | Status `MaxBeers`, `ThirstLeft`, `UsedBeers` | `gamestate/mod.rs`, `characterstatus[5]`, `[6]`, `[7]` | Daily thirst completion |
 | Eternal life potion flag | `items::parse_active_potions`: lists shorter than 10 words are empty; potion types `[1..3]`, ID 16 is EternalLife | HP calculation |
-| Wheel spins | `wheelsresource[0]`, assumed spin count from the supplied second-spin capture | Dailies |
+| Wheel spins | Captured `wheelsactive[2]` and `[3]` when they agree | Dailies |
 | Dice games remaining | `gamestate/mod.rs`, `dice[1]` | Dailies |
 | Arena fights today | Same file, `arena[1]` | Dailies |
 | Hydra attack availability | Same file, `charactergroup[3] > 0` | Dailies |
@@ -58,6 +58,8 @@ Offsets below are zero based integer words, not bytes. The local `parser-referen
 
 ## Reference gaps
 
+The Rust snapshot reads `wheel[1]`. The extension uses the modern `wheelsactive` response, where fields `[2]` and `[3]` both match the observed count on the second and third spins. Login and spin updates are expected to carry `wheelsactive`.
+
 The supplied login capture extends `events` to 12 fields, with `hv` at index 11 identifying Hellevator alongside the numeric flags at index 1. This string field is absent from the Rust snapshot. The extension preserves string fields for this response and recognizes `hv` at the observed offset, retaining Rust's minimum length and replacement semantics.
 
 The current expedition UI reads `SideTasks` from words 1..3 of each available expedition. The Rust `AvailableExpedition` parser skips these words entirely. This used UI field is retained as legacy compatibility data; its meaning cannot be verified from the supplied Rust implementation.
@@ -72,4 +74,4 @@ Expedition state fields, crossroad heroism, backpacks, halftime choices and rewa
 
 ## Checks
 
-`npm run test:parsers` exercises fixed Rust-layout fixtures, parser boundaries, account isolation, partial updates, server day rollover, modern response dispatch, combat inputs and history compatibility. `node tests/event-response.test.cjs` checks the captured mixed event response, numeric flags, string codes and session updates. The Angular production build also checks templates. Other fixtures are synthetic protocol records derived from the supplied Rust code.
+`npm run test:parsers` exercises fixed Rust-layout fixtures, parser boundaries, account isolation, partial updates, server day rollover, modern response dispatch, combat inputs and history compatibility. `node tests/event-response.test.cjs` checks the captured mixed event response, numeric flags, string codes and session updates. `node tests/wheel-response.test.cjs` checks login initialization, successive spins and partial wheel updates. The Angular production build also checks templates. Other fixtures are synthetic protocol records derived from the supplied Rust code.
