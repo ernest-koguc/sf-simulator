@@ -31,9 +31,9 @@
         <tab-content hlmTabsContent='home'>
           <home-tab/>
         </tab-content>
-        <tab-content hlmTabsContent='dungeon' appearance='compact' fullHeight>
-          <dungeon-tab/>
-        </tab-content>
+        <div hlmTabsContent='dungeon' class='dungeon-tab-content'>
+          <dungeon-tab [style.height.px]='settings.height()'/>
+        </div>
         <tab-content hlmTabsContent='dailies'>
           <dailies-tab/>
         </tab-content>

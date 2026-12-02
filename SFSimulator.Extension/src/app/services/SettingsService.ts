@@ -9,6 +9,8 @@ const DEFAULT_SETTINGS: WindowSettings = {
   minimizedPosition: 0.5,
   opacity: 0.9,
   maxHeight: 460,
+  dungeonColumnVisibility: {},
+  dungeonColumnWidths: {},
 };
 
 @Injectable({ providedIn: 'root' })
@@ -25,6 +27,8 @@ export class SettingsService {
   public readonly minimizedPosition = computed(() => this.settings().minimizedPosition);
   public readonly opacity = computed(() => this.settings().opacity);
   public readonly height = computed(() => this.settings().maxHeight);
+  public readonly dungeonColumnVisibility = computed(() => this.settings().dungeonColumnVisibility);
+  public readonly dungeonColumnWidths = computed(() => this.settings().dungeonColumnWidths);
 
   public initializePosition(initialPosition: WindowPosition, availableSpace: WindowPosition): void {
     if (this.position() !== null) {
@@ -60,6 +64,14 @@ export class SettingsService {
     if (Number.isFinite(height)) {
       this.save({ maxHeight: normalizeHeight(height) });
     }
+  }
+
+  public setDungeonColumnVisibility(dungeonColumnVisibility: WindowSettings['dungeonColumnVisibility']): void {
+    this.save({ dungeonColumnVisibility });
+  }
+
+  public setDungeonColumnWidths(dungeonColumnWidths: WindowSettings['dungeonColumnWidths']): void {
+    this.save({ dungeonColumnWidths });
   }
 
   private async load(): Promise<void> {
@@ -136,6 +148,12 @@ function normalizeSettings(saved: Partial<WindowSettings> | null): WindowSetting
     maxHeight: typeof saved?.maxHeight === 'number' && Number.isFinite(saved.maxHeight)
       ? normalizeHeight(saved.maxHeight)
       : DEFAULT_SETTINGS.maxHeight,
+    dungeonColumnVisibility: Object.fromEntries(
+      Object.entries(saved?.dungeonColumnVisibility ?? {}).filter(([id, visible]) => id !== 'name' && typeof visible === 'boolean'),
+    ),
+    dungeonColumnWidths: Object.fromEntries(
+      Object.entries(saved?.dungeonColumnWidths ?? {}).filter(([, width]) => Number.isFinite(width) && width >= 0),
+    ),
   };
 }
 

@@ -32,6 +32,7 @@
     "@sentry/browser": "11.14.0",
     "@spartan-ng/brain": "1.8.0",
     "@tailwindcss/postcss": "4.3.5",
+    "@tanstack/angular-table": "^9.3.2",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.1",
     "idb": "^8.0.4",

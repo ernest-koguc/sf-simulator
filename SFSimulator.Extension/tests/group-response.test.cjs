@@ -74,7 +74,7 @@ test('the response handler accepts nested guild fields and continues processing 
   character[1] = 42;
   character[20] = 1;
 
-  const login = await handler.digestResponse({
+  await handler.digestResponse({
     req: 'SFAccountCharLogin',
     params: null,
     server: 'test.sfgame.net',
@@ -86,8 +86,8 @@ test('the response handler accepts nested guild fields and continues processing 
     },
   });
 
-  assert.equal(login, true);
+  assert.equal(sessions.currentId(), 'test.sfgame.net-42');
   assert.deepEqual(sessions.current().guild, { PetMaxLevel: 123 });
-  assert.equal(sessions.current().dungeons.Light[0].Current, 3);
+  assert.equal(sessions.current().dungeons.Light[0], 3);
   assert.deepEqual(sessions.current().toiletState, { AmountOfItemsToSacrifice: 2 });
 });

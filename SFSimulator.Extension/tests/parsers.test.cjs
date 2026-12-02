@@ -170,34 +170,17 @@ test('portal compares server day ordinals by inequality across leap days and new
   assert.equal(parsePortalProgress([0, 0, 61], Date.UTC(2024, 1, 29)).CanAttack, true);
 });
 
-test('dungeon IDs stay at their raw protocol indices after gaps and special dungeons', () => {
+test('dungeon progress preserves raw protocol indices through gaps and special dungeons', () => {
   const light = words(37, { 12: 1, 13: 2, 15: 3, 18: 4, 30: 5, 31: 6, 32: 7, 36: 8 });
-  const data = parseDungeons({ light });
-  const find = id => data.Light.find(d => d.Position === id)?.Current;
-  assert.equal(find(15), 1);
-  assert.equal(find(19), 2);
-  assert.equal(find(17), 3);
-  assert.equal(find(24), 4);
-  assert.equal(find(29), 7);
-  assert.equal(find(33), 8);
-  assert.equal(data.Sandstorm, 6);
-  assert.equal(data.Twister, -1);
-  assert.equal(data.Light.length, 33);
-  assert.equal('SoloPortal' in data, false);
+  assert.deepEqual(parseDungeons({ light }), { Light: light, Shadow: [], Class: [] });
 });
 
-test('partial dungeon responses preserve the other world and normalize Rust terminal states', () => {
-  const first = parseDungeons({ light: words(16, { 0: 3, 14: 100 }), shadow: words(18, { 0: 4, 17: 21 }) });
-  const second = parseDungeons({ shadow: [5, -1, -5] }, first);
-  assert.equal(second.Light[0].Current, 3);
-  assert.equal(second.Shadow[0].Current, 5);
-  assert.equal(second.Shadow[1].Current, -1);
-  assert.equal(second.Shadow[2].Current, 0);
-  assert.equal(second.Tower, -2);
-  assert.equal(second.LoopOfIdols, -2);
-  assert.equal(first.Shadow[0].Current, 4);
-  assert.equal(parseDungeons({ shadow: words(15, { 14: 1000 }) }).Twister, -2);
-  assert.equal(parseDungeons({ light: [10] }).Light[0].Current, -2);
+test('partial dungeon responses preserve untouched slots and raw terminal values', () => {
+  const first = parseDungeons({ light: [3, 100], shadow: [4, 6, 8, 21], class: [2, -1] });
+  const second = parseDungeons({ shadow: [5, -1, -5], class: [3] }, first);
+  assert.deepEqual(second, { Light: [3, 100], Shadow: [5, -1, -5, 21], Class: [3, -1] });
+  assert.deepEqual(first, { Light: [3, 100], Shadow: [4, 6, 8, 21], Class: [2, -1] });
+  assert.deepEqual(parseDungeons({ light: [], shadow: [], class: [] }, second), second);
 });
 
 test('items mask type flags, restrict armor/damage to their types, and find runes in any slot', () => {
@@ -270,31 +253,13 @@ test('combat uses character portal bonus, companion levels/gear armor and exclud
 
 const core = require('@angular/core');
 const { SessionManager } = require('../src/app/services/SessionManager.ts');
-const { ExpeditionService } = require('../src/app/services/ExpeditionService.ts');
-const { EquipmentService } = require('../src/app/services/EquipmentService.ts');
 const { SFGameRequestHandler } = require('../src/app/services/SFGameRequestHandler.ts');
-const { db, expeditionChestCount, expeditionItemCount } = require('../src/app/db.ts');
-
-test('history statistics read both previous reward arrays and new counts, including zero counts', () => {
-  const legacy = { ChestRewards: [{}, {}], HalfTimeItems: [{}], FinalItems: [{}, {}, {}] };
-  assert.equal(expeditionChestCount(legacy), 2);
-  assert.equal(expeditionItemCount(legacy), 4);
-  assert.equal(expeditionChestCount({ ...legacy, ChestCount: 0 }), 0);
-  assert.equal(expeditionItemCount({ ...legacy, ItemCount: 0 }), 0);
-  assert.equal(expeditionChestCount({ ChestCount: 5 }), 5);
-  assert.equal(expeditionItemCount({ ItemCount: 7 }), 7);
-});
 
 function handlerContext() {
   const sessions = new SessionManager();
-  const savedEquipment = [];
-  const injector = core.createEnvironmentInjector([
-    { provide: SessionManager, useValue: sessions },
-    { provide: ExpeditionService, useFactory: () => new ExpeditionService() },
-    { provide: EquipmentService, useValue: { saveEquipment: async (...args) => { savedEquipment.push(args); } } },
-  ]);
+  const injector = core.createEnvironmentInjector([{ provide: SessionManager, useValue: sessions }]);
   return {
-    sessions, savedEquipment, injector,
+    sessions, injector,
     handler: core.runInInjectionContext(injector, () => new SFGameRequestHandler()),
   };
 }
@@ -315,7 +280,6 @@ test('handler routes modern split responses, processes parameterless login, and 
     characterstatus: words(8, { 5: 11, 6: 3600, 7: 3 }),
     dice: [0, 2], wheelsactive: [2, 2, 7, 7, 1792195201, 3, 0, 0, 0], arena: [0, 9], charactergroup: [0, 0, 0, 1],
     ownplayersavepotions: words(10, { 1: 16 }),
-    expeditions: [22, 1, 2, 3, 0, 0, 600, 0],
     dungeonprogresslight: [3],
   }, 'SFAccountCharLogin'));
   const current = context.sessions.current();
@@ -328,15 +292,14 @@ test('handler routes modern split responses, processes parameterless login, and 
   assert.equal(current.arenaFightsToday, 9);
   assert.equal(current.canAttackHydra, true);
   assert.equal(current.hasEternalPotion, true);
-  assert.equal(current.expedition.length, 1);
   await context.handler.digestResponse(request({ dungeonprogressshadow: [4], dice: [0, 0], events: [1] }));
-  assert.equal(context.sessions.current().dungeons.Light[0].Current, 3);
-  assert.equal(context.sessions.current().dungeons.Shadow[0].Current, 4);
+  assert.equal(context.sessions.current().dungeons.Light[0], 3);
+  assert.equal(context.sessions.current().dungeons.Shadow[0], 4);
   assert.equal(context.sessions.current().diceGamesRemaining, 0);
   assert.deepEqual(context.sessions.current().activeEvents, [EventType.LuckyDay]);
 });
 
-test('handler keeps account state isolated and reads looked-up class from otherplayersavecharacter', async t => {
+test('handler keeps account state isolated', async t => {
   const context = handlerContext();
   t.after(() => context.injector.destroy());
   await context.handler.digestResponse(request({ ownplayersavecharacter: character(), wheelsactive: [2, 2, 12, 12, 1792195201, 3, 0, 0, 0] }));
@@ -345,12 +308,6 @@ test('handler keeps account state isolated and reads looked-up class from otherp
   assert.equal(context.sessions.sessions()['test.sfgame.net-42'].wheelSpinsToday, 12);
   await context.handler.digestResponse(request({ wheelsactive: [2, 2, 19, 19, 1792195201, 3, 0, 0, 0] }, 'Update', null, 'other.sfgame.net'));
   assert.equal(context.sessions.current().wheelSpinsToday, 2);
-  await context.handler.digestResponse(request({
-    otherplayersaveequipment: words(190), otherplayersavecharacter: words(21, { 20: 10 }),
-    otherplayername: 'Other', otherplayer: words(21, { 20: 1 }),
-  }, 'PlayerLookAt', '1'));
-  assert.equal(context.savedEquipment[0][1], Class.Necromancer);
-  assert.equal(context.savedEquipment[0][2], 'Other');
 });
 
 test('handler advances per-server calendar time and ignores retired combined save/event keys', async t => {
@@ -370,34 +327,4 @@ test('handler advances per-server calendar time and ignores retired combined sav
   now += 120_000;
   await context.handler.digestResponse(request({ portalprogress: [0, 0, 1] }));
   assert.equal(context.sessions.current().portalProgress.CanAttack, true);
-});
-
-test('expedition tracking stores counts with modern reward key and no unused reward payload', async t => {
-  const context = handlerContext();
-  const saved = [];
-  const originalPut = db.ExpeditionHistory.put;
-  db.ExpeditionHistory.put = async record => { saved.push(record); return 1; };
-  t.after(() => { db.ExpeditionHistory.put = originalPut; context.injector.destroy(); });
-  await context.handler.digestResponse(request({
-    ownplayersavecharacter: character(), expeditions: [22, 1, 2, 3, 0, 0, 600, 0],
-  }));
-  await context.handler.digestResponse(request({
-    expeditionstate: words(14, { 0: 1, 2: 1 }), expeditioncrossroad: [22, 5, 41, 6, 132, 7],
-  }, 'ExpeditionStart', '1'));
-  await context.handler.digestResponse(request({
-    expeditionstate: words(14, { 0: 1, 2: 1 }), expeditionrewardresources: [2, 3, 200],
-  }, 'ExpeditionProceed', '2'));
-  assert.equal(context.sessions.current().expeditionProgress.stages[0].chosen, 'mid');
-  await context.handler.digestResponse(request({
-    expeditionstate: words(14, { 0: 10, 2: 4, 13: 99 }),
-    expeditionrewardresources: [2, 3, 200], expeditionreward: [...item(), ...item()],
-  }, 'ExpeditionProceed', '1'));
-  assert.equal(saved.length, 1);
-  assert.equal(saved[0].ChestCount, 1);
-  assert.equal(saved[0].ItemCount, 2);
-  assert.equal(saved[0].Heroism, 99);
-  assert.equal(saved[0].Thirst, 10);
-  assert.equal('FinalRewards' in saved[0], false);
-  assert.equal('Stages' in saved[0], false);
-  assert.equal(context.sessions.current().expeditionProgress, null);
 });

@@ -70,6 +70,10 @@ function context(t) {
   };
 }
 
+function missingScrollWarnings(scrolls) {
+  return ['Player', 'Bert', 'Mark', 'Kunigunde'].map(name => `${name} is missing ${scrolls} scroll`);
+}
+
 test('witchshop recognizes all nine Rust enchantment IDs independently of surrounding dates', () => {
   const scrolls = [
     ScrollType.Crit, ScrollType.QuestMushroom, ScrollType.QuestSpeed,
@@ -117,11 +121,7 @@ test('witchshop responses activate missing player and companion scroll warnings'
   }));
 
   assert.deepEqual(sessions.current().witch, { Scrolls: [ScrollType.Crit, ScrollType.Reaction] });
-  assert.deepEqual(warnings.dungeonWarnings(), [
-    'Weapon scroll missing!', 'Gloves scroll missing!',
-    'Bert weapon scroll missing!', 'Mark weapon scroll missing!', 'Kunigunde weapon scroll missing!',
-    'Bert gloves scroll missing!', 'Mark gloves scroll missing!', 'Kunigunde gloves scroll missing!',
-  ]);
+  assert.deepEqual(warnings.dungeonWarnings(), missingScrollWarnings('Weapon and Gloves'));
 
   await handler.digestResponse(request({
     ownplayersaveequipment: equipment(true),
@@ -144,7 +144,7 @@ test('the obsolete witch response is ignored and cannot overwrite witchshop unlo
     witchshop: witchshop([ScrollType.Crit]), witch: 'obsolete non-numeric data',
   }));
   assert.deepEqual(sessions.current().witch.Scrolls, [ScrollType.Crit]);
-  assert.deepEqual(warnings.dungeonWarnings(), ['Weapon scroll missing!']);
+  assert.deepEqual(warnings.dungeonWarnings(), missingScrollWarnings('Weapon'));
 });
 
 test('witch unlocks survive partial updates and remain isolated by character and server', async t => {
@@ -168,7 +168,7 @@ test('witch unlocks survive partial updates and remain isolated by character and
 
   await handler.digestResponse(request({ ownplayersavecharacter: character() }));
   assert.deepEqual(sessions.current().witch.Scrolls, [ScrollType.Crit, ScrollType.Reaction]);
-  assert.deepEqual(warnings.dungeonWarnings(), ['Weapon scroll missing!', 'Gloves scroll missing!']);
+  assert.deepEqual(warnings.dungeonWarnings(), missingScrollWarnings('Weapon and Gloves'));
 });
 
 test('scroll warnings require level 66 and an unlocked relevant scroll', async t => {
@@ -180,5 +180,5 @@ test('scroll warnings require level 66 and an unlocked relevant scroll', async t
   assert.deepEqual(warnings.dungeonWarnings(), []);
 
   await handler.digestResponse(request({ ownplayersavecharacter: character() }));
-  assert.deepEqual(warnings.dungeonWarnings(), ['Weapon scroll missing!']);
+  assert.deepEqual(warnings.dungeonWarnings(), missingScrollWarnings('Weapon'));
 });

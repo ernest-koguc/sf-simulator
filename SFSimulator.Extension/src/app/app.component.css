@@ -83,6 +83,16 @@
   writing-mode: vertical-rl;
 }
 
+.dungeon-tab-content {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+.dungeon-tab-content:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+}
+
 @layer base {
   * {
     @apply border-border font-sans;

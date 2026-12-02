@@ -11,6 +11,8 @@ export interface WindowSettings {
   minimizedPosition: number;
   opacity: number;
   maxHeight: number;
+  dungeonColumnVisibility: Record<string, boolean>;
+  dungeonColumnWidths: Record<string, number>;
 }
 
 interface SfLabSchema extends DBSchema {
