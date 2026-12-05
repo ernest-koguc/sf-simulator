@@ -8,6 +8,7 @@ import { DungeonSimulator } from './services/DungeonSimulator';
 import { SessionManager } from './services/SessionManager';
 import { SettingsService } from './services/SettingsService';
 import type { WindowPosition } from './storage/SfLabDatabase';
+import { ArenaTabComponent } from './tabs/arena-tab/arena-tab.component';
 import { DungeonTabComponent } from './tabs/dungeon-tab/dungeon-tab.component';
 import { DailiesTabComponent } from './tabs/dailies-tab/dailies-tab.component';
 import { lucideHistory, lucideHome, lucideMaximize2, lucideMinus, lucideSettings } from '@ng-icons/lucide';
@@ -36,6 +37,7 @@ import { SettingsTabComponent } from './tabs/settings-tab/settings-tab.component
     HlmTabsImports,
     HomeTabComponent,
     DungeonTabComponent,
+    ArenaTabComponent,
     DailiesTabComponent,
     LogsTabComponent,
     SettingsTabComponent,

@@ -1,9 +1,9 @@
 import { computed, Injectable, signal, ValueEqualityFn, WritableSignal } from '@angular/core';
 import {
-  CharacterStatus, DailyTask, DailyTaskReward, Dungeons, Equipment, EventType,
-  Expedition, Guild, OwnPlayerSave, Pets, PortalProgress, Potion, ToiletState, Tower, Witch,
+  CharacterSave, CharacterStatus, DailyTask, DailyTaskReward, Dungeons, Equipment, EventType,
+  Expedition, Guild, Pets, PortalProgress, Potion, ToiletState, Tower, Witch,
 } from '../sfgame/SFGameModels';
-import { Fightable } from '../sfgame/Fightable';
+import { Fightable, type ArenaOpponent } from '../sfgame/Fightable';
 
 @Injectable({ providedIn: 'root' })
 export class SessionManager {
@@ -91,6 +91,7 @@ export function createSessionData(): SessionData {
     wheelSpinsToday: null,
     diceGamesRemaining: null,
     arenaFightsToday: null,
+    arenaOpponents: [],
     canAttackHydra: null,
     expedition: null,
   };
@@ -99,7 +100,7 @@ export function createSessionData(): SessionData {
 export type SessionData = {
   playerName: string | null;
   server: string | null;
-  ownPlayerSave: OwnPlayerSave | null;
+  ownPlayerSave: CharacterSave | null;
   ownItems: Equipment | null;
   companionItems: { Bert: Equipment; Mark: Equipment; Kunigunde: Equipment } | null;
   tower: Tower | null;
@@ -118,6 +119,7 @@ export type SessionData = {
   wheelSpinsToday: number | null;
   diceGamesRemaining: number | null;
   arenaFightsToday: number | null;
+  arenaOpponents: ArenaOpponent[];
   canAttackHydra: boolean | null;
   expedition: Expedition[] | null;
 };

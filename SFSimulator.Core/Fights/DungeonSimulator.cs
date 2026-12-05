@@ -70,8 +70,8 @@ public class DungeonSimulator(IFightContextFactory dungeonableContextFactory, IG
         where E : IWeaponable
     {
         var random = new CombatRandom();
-        var leftContext = _fightableContextFactory.Create(left, right, random);
-        var rightContext = _fightableContextFactory.Create(right, left, random);
+        var leftContext = _fightableContextFactory.Create(left, right, random, reduceGladiator: true);
+        var rightContext = _fightableContextFactory.Create(right, left, random, reduceGladiator: true);
 
         return SimulateFight([(leftContext, rightContext)], options);
     }

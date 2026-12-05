@@ -5,7 +5,7 @@ export const ITEM_LENGTH = 19;
 const EQUIPMENT_SLOTS = ['Head', 'Body', 'Hand', 'Feet', 'Neck', 'Belt', 'Ring', 'Misc', 'Wpn1', 'Wpn2'] as const;
 const ENCHANTMENTS = new Set<number>(Object.values(ScrollType).filter(v => typeof v === 'number'));
 
-export function parseEquipment(data: number[]): Equipment {
+export function parseEquipment(data: readonly (number | string)[]): Equipment {
   if (data.length % ITEM_LENGTH !== 0) {
     throw new RangeError('Equipment must contain complete 19-value items');
   }
@@ -51,8 +51,7 @@ export class ItemModel {
   public readonly RuneValue: number;
   public readonly ItemQuality: number;
 
-  // Item::parse / ItemType::parse / Item::armor in gamestate/items.rs.
-  constructor(data: number[]) {
+  constructor(data: readonly (number | string)[]) {
     const parser = new ByteParser(data);
     this.Type = parser.at(0) & 0xff;
     const hasItem = this.Type !== 0;

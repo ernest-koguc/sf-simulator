@@ -46,7 +46,7 @@
     </div>
   }
   @else if (simulationResult()) {
-    <ng-scrollbar hlm class='dungeon-table-scroll' visibility='native'>
+    <ng-scrollbar hlm class='simulation-table-scroll' visibility='native'>
       @let totalWidth = table.getTotalSize();
       <table hlmTable class='table-fixed' [style.min-width.px]='totalWidth'>
         <colgroup>
@@ -60,7 +60,7 @@
               @for (header of group.headers; track header.id) {
                 @if (header.rowSpan > 0) {
                   @let column = header.column;
-                  <th hlmTh class='dungeon-head' [attr.rowspan]='header.rowSpan' [attr.colspan]='header.colSpan'
+                  <th hlmTh class='simulation-head' [attr.rowspan]='header.rowSpan' [attr.colspan]='header.colSpan'
                     (contextmenu)='clearColumnSorting($event, column)'>
                     <ng-container *flexRender='column.columnDef.header; props: header.getContext(); let label'>
                       @if (column.getCanSort()) {
@@ -93,32 +93,32 @@
             @let zeroWinRateTitle = 'Currently not possible to beat';
             @let cost = result.mushroomCost;
             @let costTitle = cost ? '' : (zeroWinRate ? zeroWinRateTitle : 'No cost estimate at this win rate');
-            <tr hlmTr class='dungeon-row' [class.has-win-rate]='result.winRatio > 0 && result.winRatio <= 1'
+            <tr hlmTr class='simulation-row' [class.has-win-rate]='result.winRatio > 0 && result.winRatio <= 1'
               [style.--win-rate-width.%]='result.winRatio * 100' [style.--win-rate-hue]='result.winRateHue'>
               @for (cell of row.getVisibleCells(); track cell.id) {
                 @switch (cell.column.id) {
                   @case ('name') {
                     @let metadata = result.dungeonMetadata;
-                    <td hlmTd class='dungeon-cell dungeon-name' [class]='dungeonTypeToColorMap[metadata.dungeonType]'>
+                    <td hlmTd class='simulation-cell simulation-name' [class]='dungeonTypeToColorMap[metadata.dungeonType]'>
                       <div class='truncate' [title]='metadata.dungeonName'>{{ metadata.dungeonName }}</div>
                       <div class='enemy-name'>{{ metadata.position }}. {{ metadata.enemyName }}</div>
                     </td>
                   }
                   @case ('wr') {
-                    <td hlmTd class='dungeon-cell' [title]="zeroWinRate ? zeroWinRateTitle : (result.winRatio | percent: '.0-10')">
+                    <td hlmTd class='simulation-cell' [title]="zeroWinRate ? zeroWinRateTitle : (result.winRatio | percent: '.0-10')">
                       {{ zeroWinRate ? '-' : (result.winRatio | percent: '.2') }}
                     </td>
                   }
                   @case ('xp') {
-                    <td hlmTd class='dungeon-cell' [title]='result.dungeonMetadata.experience'>
+                    <td hlmTd class='simulation-cell' [title]='result.dungeonMetadata.experience'>
                       {{ result.dungeonMetadata.experience | bigNumber }}
                     </td>
                   }
                   @case ('average') {
-                    <td hlmTd class='dungeon-cell' [title]='costTitle'>{{ (cost?.average | number: '1.0-0') ?? '-' }}</td>
+                    <td hlmTd class='simulation-cell' [title]='costTitle'>{{ (cost?.average | number: '1.0-0') ?? '-' }}</td>
                   }
                   @case ('budget') {
-                    <td hlmTd class='dungeon-cell' [title]='costTitle'>{{ (cost?.for95Percent | number) ?? '-' }}</td>
+                    <td hlmTd class='simulation-cell' [title]='costTitle'>{{ (cost?.for95Percent | number) ?? '-' }}</td>
                   }
                 }
               }

@@ -19,6 +19,7 @@ const parser = name => require('../src/app/sfgame/parsers/' + name + '.ts');
 const { ByteParser, chunks } = parser('ByteParser');
 const { parseNumberList, serverDayOfYear } = parser('ResponseParser');
 const { parseOwnPlayerSave, parseCharacterClass } = parser('OwnPlayerSaveParser');
+const { parseOtherPlayer } = parser('OtherPlayerSaveParser');
 const status = parser('CharacterStatusParser');
 const { parseTower } = parser('TowerParser');
 const { parsePets } = parser('PetParser');
@@ -81,6 +82,39 @@ test('modern character fields use fixed Rust offsets and expose only used values
   assert.equal(parseCharacterClass(words(21, { 20: 13 })), Class.BloodWeaver);
   assert.throws(() => parseCharacterClass(words(21)), /Unknown character class/);
   assert.throws(() => parseOwnPlayerSave(character().slice(0, 39)), RangeError);
+});
+
+test('other-player combat data combines character, equipment, and potion response fields', () => {
+  const torso = item({ 0: 3, 7: 35, 10: 10 });
+  const gloves = item({ 0: 4, 2: 51, 7: 39, 10: 20 });
+  const mainHand = item({ 2: 11, 7: 40, 10: 50, 14: '' });
+  const offHand = item({ 5: 321, 6: 654, 7: 41, 10: 30 });
+  const response = {
+    otherplayersaveequipment: [words(19), torso, gloves, ...Array.from({ length: 5 }, () => words(19)),
+      mainHand, offHand].flat().join('/'),
+    otherplayername: 'Opponent',
+    otherplayersavepotions: words(10, { 3: 16 }).join('/'),
+    otherplayersavecharacter: words(70, {
+      1: 123_456, 3: 0x12340000 + 42, 20: Class.Assassin, 23: 987, 24: 100, 25: 200, 26: 12, 28: 10,
+      30: 111, 31: 222, 32: 333, 33: 99, 34: 444, 35: 9, 36: 8, 37: 7, 38: 1, 39: 6, 69: 10,
+    }).join('/'),
+  };
+
+  const { id, name, fighter } = parseOtherPlayer(response);
+  assert.equal(id, 123_456);
+  assert.equal(name, 'Opponent');
+  assert.deepEqual({ ...fighter }, {
+    Level: 42, Class: Class.Assassin, Strength: 120, Dexterity: 230, Intelligence: 340, Constitution: 100, Luck: 450,
+    Health: 26_015, Armor: 987, GuildPortal: 12, Reaction: 1, CritMultiplier: 3.15, GladiatorLevel: 10,
+    FirstWeapon: { MinDmg: 123, MaxDmg: 456, RuneType: RuneType.FireDamage, RuneValue: 50 },
+    SecondWeapon: { MinDmg: 321, MaxDmg: 654, RuneType: RuneType.ColdDamage, RuneValue: 30 },
+    LightningResistance: 20, FireResistance: 20, ColdResistance: 20,
+  });
+
+  const withoutEquipment = parseOtherPlayer({ ...response, otherplayersaveequipment: undefined });
+  assert.deepEqual(withoutEquipment.fighter.FirstWeapon, { MinDmg: 100, MaxDmg: 200, RuneType: 0, RuneValue: 0 });
+  assert.equal(withoutEquipment.fighter.SecondWeapon, null);
+  assert.equal(parseOtherPlayer({ ...response, otherplayername: '' }), null);
 });
 
 test('status, potions, wheel, dice, arena and hydra use their separate response layouts', () => {

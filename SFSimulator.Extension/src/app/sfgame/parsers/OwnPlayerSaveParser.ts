@@ -1,8 +1,7 @@
-import { Attributes, Class, OwnPlayerSave } from '../SFGameModels';
+import { Attributes, CharacterSave, Class } from '../SFGameModels';
 import { ByteParser } from './ByteParser';
 
-// gamestate/mod.rs: ownplayersavecharacter. This is no longer the old combined save.
-export function parseOwnPlayerSave(data: number[]): OwnPlayerSave {
+export function parseOwnPlayerSave(data: number[]): CharacterSave {
   const parser = new ByteParser(data);
   return {
     ID: parser.unsignedAt(1),
@@ -15,8 +14,7 @@ export function parseOwnPlayerSave(data: number[]): OwnPlayerSave {
   };
 }
 
-// OtherPlayer::update uses the same class word as the own character save.
-export function parseCharacterClass(data: number[]): Class {
+export function parseCharacterClass(data: readonly (number | string)[]): Class {
   const classType = new ByteParser(data).at(20);
   if (classType < Class.Warrior || classType > Class.BloodWeaver) {
     throw new RangeError(`Unknown character class: ${classType}`);

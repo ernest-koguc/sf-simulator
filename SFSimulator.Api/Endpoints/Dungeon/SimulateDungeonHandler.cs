@@ -124,7 +124,8 @@ public record class Player(
     int LightningResistance,
     int FireResistance,
     int ColdResistance,
-    double GuildPortal
+    double GuildPortal,
+    int GladiatorLevel = 0
 ) : IFightable<Weapon>;
 
 public record class Companion(

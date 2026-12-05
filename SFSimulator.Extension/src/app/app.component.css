@@ -83,12 +83,12 @@
   writing-mode: vertical-rl;
 }
 
-.dungeon-tab-content {
+.simulation-tab-content {
   flex: 0 1 auto;
   min-height: 0;
 }
 
-.dungeon-tab-content:not([hidden]) {
+.simulation-tab-content:not([hidden]) {
   display: flex;
   flex-direction: column;
 }

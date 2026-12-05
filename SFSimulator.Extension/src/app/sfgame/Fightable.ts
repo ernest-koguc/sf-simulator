@@ -1,4 +1,4 @@
-import { Class, Companion, Equipment, OwnPlayerSave, Pets, Potion, RuneType, Tower } from './SFGameModels';
+import { CharacterSave, Class, Companion, Equipment, Pets, Potion, RuneType, Tower } from './SFGameModels';
 import { getCompanionAttributes } from './CompanionAttributes';
 
 type Weapon = { MinDmg: number; MaxDmg: number; RuneType: number; RuneValue: number };
@@ -19,7 +19,7 @@ type CompanionFighter = {
   ColdResistance: number;
 };
 
-export class Fightable {
+export class PlayerFighter {
   public Level: number;
   public Class: Class;
   public Strength: number;
@@ -33,15 +33,14 @@ export class Fightable {
   public SecondWeapon: Weapon | null;
   public Reaction: number;
   public CritMultiplier: number;
+  public GladiatorLevel: number;
   public LightningResistance: number;
   public FireResistance: number;
   public ColdResistance: number;
   public GuildPortal: number;
-  public Companions: CompanionFighter[];
 
-  constructor(player: OwnPlayerSave, equipment: Equipment,
-    companionEquipment: { Bert: Equipment; Mark: Equipment; Kunigunde: Equipment } | null,
-    tower: Tower | null, hasEternalPotion: boolean, potions: readonly Potion[], pets: Pets | null) {
+  constructor(player: CharacterSave, equipment: Equipment, gladiatorLevel: number, hasEternalPotion: boolean,
+    fallbackWeapon?: Weapon) {
     this.Level = player.Level;
     this.Class = player.Class;
     this.Strength = player.Strength;
@@ -52,16 +51,29 @@ export class Fightable {
     this.Health = getHealth(player.Class, player.Level, player.Constitution, hasEternalPotion,
       player.PortalHealthBonus, getRuneValue(RuneType.HealthBonus, equipment));
     this.Armor = player.Armor;
-    this.FirstWeapon = weapon(equipment.Wpn1);
+    this.FirstWeapon = fallbackWeapon ?? weapon(equipment.Wpn1);
     this.SecondWeapon = equipment.Wpn2?.Type === 1 ? weapon(equipment.Wpn2) : null;
     this.Reaction = equipment.Hand.HasEnchantment ? 1 : 0;
-    const gladiator = tower?.Underworld.Gladiator ?? 0;
+    this.GladiatorLevel = gladiatorLevel;
     this.CritMultiplier = 2 + (equipment.Wpn1.HasEnchantment || equipment.Wpn2?.HasEnchantment ? 0.05 : 0)
-      + 0.11 * gladiator;
+      + 0.11 * gladiatorLevel;
     this.GuildPortal = player.GuildPortal;
     this.LightningResistance = getRuneValue(RuneType.LightningResistance, equipment);
     this.FireResistance = getRuneValue(RuneType.FireResistance, equipment);
     this.ColdResistance = getRuneValue(RuneType.ColdResistance, equipment);
+  }
+}
+
+export type ArenaOpponent = { id: number; name: string; fighter: PlayerFighter };
+
+export class Fightable extends PlayerFighter {
+  public Companions: CompanionFighter[];
+
+  constructor(player: CharacterSave, equipment: Equipment,
+    companionEquipment: { Bert: Equipment; Mark: Equipment; Kunigunde: Equipment } | null,
+    tower: Tower | null, hasEternalPotion: boolean, potions: readonly Potion[], pets: Pets | null) {
+    const gladiator = tower?.Underworld.Gladiator ?? 0;
+    super(player, equipment, gladiator, hasEternalPotion);
 
     const companion = (stats: Companion, items: Equipment, classType: Class): CompanionFighter => {
       const attributes = getCompanionAttributes(stats, items, classType, player.Class, potions, pets);

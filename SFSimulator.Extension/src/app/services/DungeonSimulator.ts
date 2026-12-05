@@ -13,11 +13,11 @@ export class DungeonSimulator {
   public simulateOpenDungeons(fightable: Fightable, dungeons: Dungeons) {
     let body = this.createBody(dungeons, fightable);
 
-    return this.httpClient.post<SimulateDungeonResponse[]>(`${environment.apiUrl}/api/dungeon/simulate`, body);
+    return this.httpClient.post<SimulateDungeonResponse[]>(`${environment.apiUrl}/api/fightsimulation/dungeon`, body);
   }
 
   private createBody(dungeons: Dungeons, fightable: Fightable) {
-    const { Companions, ...Player } = fightable
+    const { Companions, GladiatorLevel, ...Player } = fightable;
     return {
       Iterations: 100000,
       WinThreshold: 100000,

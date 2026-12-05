@@ -23,16 +23,20 @@
       <hlm-tabs tab='home' class="min-h-0">
         <hlm-tabs-list class='w-full shrink-0'>
           <button class="flex-0" hlmTabsTrigger="home"><ng-icon name='lucideHome'/></button>
-          <button class="min-w-20" hlmTabsTrigger="dungeon" [disabled]='current == null'>Dungeons</button>
-          <button class="min-w-20" hlmTabsTrigger="dailies" [disabled]='current == null'>Dailies</button>
+          <button hlmTabsTrigger="dungeon" [disabled]='current == null'>Dungeons</button>
+          <button hlmTabsTrigger='arena' [disabled]='current == null'>Arena</button>
+          <button hlmTabsTrigger="dailies" [disabled]='current == null'>Dailies</button>
           <button class="flex-0" hlmTabsTrigger="logs"><ng-icon name='lucideHistory'/></button>
           <button class="flex-0" hlmTabsTrigger='settings'><ng-icon name='lucideSettings'/></button>
         </hlm-tabs-list>
         <tab-content hlmTabsContent='home'>
           <home-tab/>
         </tab-content>
-        <div hlmTabsContent='dungeon' class='dungeon-tab-content'>
+        <div hlmTabsContent='dungeon' class='simulation-tab-content'>
           <dungeon-tab [style.height.px]='settings.height()'/>
+        </div>
+        <div hlmTabsContent='arena' class='simulation-tab-content'>
+          <arena-tab [style.height.px]='settings.height()'/>
         </div>
         <tab-content hlmTabsContent='dailies'>
           <dailies-tab/>

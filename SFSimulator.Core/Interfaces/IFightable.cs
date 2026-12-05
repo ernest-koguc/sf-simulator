@@ -15,6 +15,7 @@ public interface IFightable<T> where T : IWeaponable
     public T? SecondWeapon { get; }
     public int Reaction { get; }
     public double CritMultiplier { get; }
+    public int GladiatorLevel => 0;
     public int LightningResistance { get; }
     public int FireResistance { get; }
     public int ColdResistance { get; }

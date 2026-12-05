@@ -27,6 +27,7 @@ foreach (var type in TypesMapper.Types)
 }
 
 builder.Services.AddScoped<SimulateDungeonHandler>();
+builder.Services.AddScoped<SimulateArenaHandler>();
 builder.Services.AddOptions<RequestLoggingOptions>()
     .BindConfiguration("RequestLogging")
     .Validate(options => options.BodyLimitBytes is >= 0 and <= 1024 * 1024,
@@ -43,17 +44,31 @@ app.UseMiddleware<RequestLoggingMiddleware>();
 
 app.UseCors(b => b.AllowAnyHeader().AllowAnyOrigin().AllowAnyMethod());
 
+// TODO: legacy endpoint - to be removed later on
 app.MapGroup("api/dungeon")
     .MapPost("/simulate", (SimulateDungeonRequest request, SimulateDungeonHandler handler) =>
     {
         return handler.HandleSimulateDungeonAsync(request);
     });
 
+var fightSimulationGroup = app.MapGroup("api/fightsimulation");
+
+fightSimulationGroup.MapPost("/dungeon", (SimulateDungeonRequest request, SimulateDungeonHandler handler)
+        => handler.HandleSimulateDungeonAsync(request));
+
+fightSimulationGroup.MapPost("/arena", (SimulateArenaRequest request, SimulateArenaHandler handler)
+        => handler.HandleSimulateDungeonAsync(request));
+
+
+
 app.Run();
 
 [JsonSerializable(typeof(SimulateDungeonResponse))]
 [JsonSerializable(typeof(List<SimulateDungeonResponse>))]
 [JsonSerializable(typeof(SimulateDungeonRequest))]
+[JsonSerializable(typeof(SimulateArenaRequest))]
+[JsonSerializable(typeof(Dictionary<Pid, decimal>))]
+[JsonSerializable(typeof(Pid))]
 internal partial class AppJsonSerializerContext : JsonSerializerContext
 {
 }

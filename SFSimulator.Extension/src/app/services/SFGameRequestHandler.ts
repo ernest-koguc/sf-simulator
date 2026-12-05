@@ -5,7 +5,8 @@ import { parseDungeons } from '../sfgame/parsers/DungeonParser';
 import { parseWitch } from '../sfgame/parsers/WitchParser';
 import { parseTower } from '../sfgame/parsers/TowerParser';
 import { parsePets } from '../sfgame/parsers/PetParser';
-import { parseCharacterClass, parseOwnPlayerSave } from '../sfgame/parsers/OwnPlayerSaveParser';
+import { parseOwnPlayerSave } from '../sfgame/parsers/OwnPlayerSaveParser';
+import { parseOtherPlayer } from '../sfgame/parsers/OtherPlayerSaveParser';
 import { parseCompanionEquipment, parseEquipment } from '../sfgame/parsers/EquipmentParser';
 import { parseEvents } from '../sfgame/parsers/EventParser';
 import { parseDailyTaskList, parseDailyTaskRewards } from '../sfgame/parsers/DailyTasksParser';
@@ -122,6 +123,13 @@ export class SFGameRequestHandler {
       });
     }
 
-    return;
+    const opponent = parseOtherPlayer(data);
+    if (opponent) {
+      this.sessionManager.updateCurrent(current => {
+        if (opponent.id !== current.ownPlayerSave?.ID) {
+          current.arenaOpponents = [opponent, ...current.arenaOpponents.filter(player => player.id !== opponent.id)];
+        }
+      });
+    }
   }
 }

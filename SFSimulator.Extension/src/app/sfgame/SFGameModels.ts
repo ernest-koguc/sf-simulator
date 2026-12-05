@@ -166,7 +166,7 @@ export type Pets = {
   WaterArenaFought: boolean;
 };
 
-export type OwnPlayerSave = Attributes & {
+export type CharacterSave = Attributes & {
   ID: number;
   Level: number;
   Class: Class;

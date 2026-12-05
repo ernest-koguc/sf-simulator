@@ -1,0 +1,82 @@
+<div class='flex h-full w-full flex-col items-center'>
+  @if (scrollWarning(); as warning) {
+    <div class='mb-3 flex w-full shrink-0 items-center gap-2 text-wrap text-destructive'>
+      <ng-icon name='lucideCircleAlert'/>
+      <span>{{ warning }}</span>
+    </div>
+  }
+  @if (arena.opponents().length) {
+    @let simulation = arena.simulation();
+    <div class='mb-2 flex w-full shrink-0 items-center justify-end gap-2'>
+      @if (simulation?.status === 'loading') {
+        <hlm-spinner/>
+      }
+      <button hlmBtn type='button' variant='clear' title='Refresh arena simulation'
+        (click)='arena.triggerSimulation()' [disabled]="simulation?.status === 'loading'">
+        <ng-icon name='lucideRefreshCw'/>
+      </button>
+    </div>
+    @if (simulation?.status === 'error') {
+      <div hlmAlert variant='destructive' class='mb-2 shrink-0'>
+        <ng-icon name='lucideCircleAlert'/>
+        <h3 hlmAlertTitle>Simulation failed</h3>
+        <div hlmAlertDescription>{{ simulation.message }}</div>
+      </div>
+    }
+    <ng-scrollbar hlm class='simulation-table-scroll' visibility='native'>
+      @let totalWidth = table.getTotalSize();
+      <table hlmTable class='table-fixed' [style.min-width.px]='totalWidth'>
+        <colgroup>
+          @for (column of table.getVisibleLeafColumns(); track column.id) {
+            <col [style.width.%]='100 * column.getSize() / totalWidth'/>
+          }
+        </colgroup>
+        <thead hlmTHead>
+          @for (group of table.getHeaderGroups(); track group.id) {
+            <tr hlmTr>
+              @for (header of group.headers; track header.id) {
+                @let column = header.column;
+                @let sorted = column.getIsSorted();
+                <th hlmTh class='simulation-head' (contextmenu)='clearColumnSorting($event, column)'>
+                  <ng-container *flexRender='column.columnDef.header; props: header.getContext(); let label'>
+                    <button type='button' class='sort-button' [class.name-heading]="column.id === 'name'"
+                      [title]="column.id === 'name' ? 'Sort by name' : 'Sort by win rate'"
+                      (click)='column.getToggleSortingHandler()?.($event)'>
+                      {{ label }}
+                      <ng-icon [name]="sorted === 'asc' ? 'lucideArrowUp' : sorted === 'desc' ? 'lucideArrowDown' : 'lucideArrowDownUp'"/>
+                    </button>
+                  </ng-container>
+                  <span class='resize-handle' [class.resizing]='column.getIsResizing()' title='Drag to resize column'
+                    (mousedown)='$event.button === 0 && header.getResizeHandler()($event)'
+                    (touchstart)='header.getResizeHandler()($event)'></span>
+                </th>
+              }
+            </tr>
+          }
+        </thead>
+        <tbody hlmTBody>
+          @for (row of table.getRowModel().rows; track row.id) {
+            @let result = row.original;
+            @let winRatio = result.winRatio ?? 0;
+            <tr hlmTr class='simulation-row' [class.stale]='result.stale' [class.has-win-rate]='winRatio > 0 && winRatio <= 1'
+              [style.--win-rate-width.%]='winRatio * 100' [style.--win-rate-hue]='getWinRateHue(winRatio)'>
+              <td hlmTd class='simulation-cell simulation-name'>
+                <div class='flex items-center gap-2'>
+                  <span class='truncate' [title]='result.name'>{{ result.name }}</span>
+                  @if (result.stale) {
+                    <span hlmBadge variant='outline' class='text-muted-foreground' title='Outside the 10 most recently viewed opponents'>Stale</span>
+                  }
+                </div>
+              </td>
+              <td hlmTd class='simulation-cell' [title]="(result.winRatio | percent: '.0-10') ?? ''">
+                {{ (result.winRatio | percent: '.2') ?? '-' }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </ng-scrollbar>
+  } @else {
+    <p class='my-5 text-muted-foreground'>View another player in the game to calculate your win rate.</p>
+  }
+</div>

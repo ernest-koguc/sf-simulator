@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { DecimalPipe, PercentPipe } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
 import { HlmAlertImports } from '@spartan-ng/helm/alert';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmScrollArea } from '@spartan-ng/helm/scroll-area';
@@ -11,39 +10,26 @@ import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import { lucideArrowDown, lucideArrowDownUp, lucideArrowUp, lucideChevronDown, lucideCircleAlert, lucideRefreshCw } from '@ng-icons/lucide';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
-  columnResizingFeature,
-  columnSizingFeature,
-  columnVisibilityFeature,
   createColumnHelper,
-  createSortedRowModel,
   FlexRender,
   functionalUpdate,
   injectTable,
-  rowSortingFeature,
-  tableFeatures,
-  type Column,
   type ColumnSizingState,
 } from '@tanstack/angular-table';
 import { BigNumberPipe } from '../../pipes/big-number.pipe';
 import { DungeonSimulator, DungeonTypeEnum, type SimulateDungeonResponse } from '../../services/DungeonSimulator';
 import { SessionManager } from '../../services/SessionManager';
 import { SettingsService } from '../../services/SettingsService';
+import { getSimulationErrorMessage } from '../../services/SimulationErrors';
 import { WarningService } from '../../services/WarningService';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { debounceWithMaxWait } from '../../utils/debounceWithMaxWait';
+import { clearColumnSorting, getWinRateHue, simulationTableFeatures as features } from '../simulation-table';
 
 type DungeonRow = SimulateDungeonResponse & {
   mushroomCost: { average: number; for95Percent: number } | null;
   winRateHue: number;
 };
-
-const features = tableFeatures({
-  columnVisibilityFeature,
-  columnSizingFeature,
-  columnResizingFeature,
-  rowSortingFeature,
-  sortedRowModel: createSortedRowModel(),
-});
 
 const dungeonTypeOrder: Record<DungeonTypeEnum, number> = {
   [DungeonTypeEnum.Default]: 0,
@@ -84,7 +70,7 @@ const columns = column.columns([
   imports: [DecimalPipe, PercentPipe, BigNumberPipe, HlmAlertImports, HlmButton, HlmScrollArea, HlmSpinner, HlmTableImports, FlexRender, NgIcon, NgScrollbar],
   providers: [provideIcons({ lucideArrowDown, lucideArrowDownUp, lucideArrowUp, lucideChevronDown, lucideRefreshCw, lucideCircleAlert })],
   templateUrl: './dungeon-tab.component.html',
-  styleUrl: './dungeon-tab.component.css',
+  styleUrls: ['../simulation-table.css', './dungeon-tab.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DungeonTabComponent {
@@ -139,7 +125,7 @@ export class DungeonTabComponent {
           catchError((error: unknown) => of({
             status: 'error' as const,
             data: null,
-            message: this.getSimulationErrorMessage(error)
+            message: getSimulationErrorMessage(error, 'dungeons')
           })),
 
           startWith({
@@ -165,9 +151,7 @@ export class DungeonTabComponent {
     (): DungeonRow[] | null => this.simulation().data?.map(result => ({
       ...result,
       mushroomCost: this.getMushroomCost(result.winRatio),
-      winRateHue: result.winRatio <= 0.75
-        ? (result.winRatio / 0.75) * 55
-        : 55 + ((result.winRatio - 0.75) / 0.25) * 75,
+      winRateHue: getWinRateHue(result.winRatio),
     })) ?? null
   );
 
@@ -218,12 +202,7 @@ export class DungeonTabComponent {
     });
   }
 
-  protected clearColumnSorting(event: MouseEvent, column: Column<typeof features, DungeonRow>): void {
-    if (column.getIsSorted()) {
-      event.preventDefault();
-      column.clearSorting();
-    }
-  }
+  protected readonly clearColumnSorting = clearColumnSorting;
 
   private getMushroomCost(winRatio: number) {
     if (!(winRatio > 0 && winRatio <= 1)) {
@@ -234,27 +213,5 @@ export class DungeonTabComponent {
       average: 1 / winRatio,
       for95Percent: winRatio === 1 ? 1 : Math.ceil(Math.log1p(-0.95) / Math.log1p(-winRatio)),
     };
-  }
-
-  private getSimulationErrorMessage(error: unknown): string {
-    if (error instanceof HttpErrorResponse) {
-      switch (error.status) {
-        case 0:
-          return 'Could not reach the simulation server. Check your connection and try again.';
-        case 400:
-          return 'The character data could not be processed. Try relogging to your character again.';
-        case 408:
-        case 504:
-          return 'The simulation timed out. Please try again.';
-        case 429:
-          return 'Too many simulation requests. Please wait a moment and try again.';
-      }
-
-      if (error.status >= 500) {
-        return 'The simulation server is temporarily unavailable. Please try again shortly.';
-      }
-    }
-
-    return 'Something went wrong while simulating dungeons. Please try again.';
   }
 }
