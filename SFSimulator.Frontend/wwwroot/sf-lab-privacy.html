@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="How SF Lab handles game data, online simulation requests, and diagnostic logs.">
+    <link rel="canonical" href="https://sfsimulator.xyz/sf-lab-privacy.html">
+    <title>SF Lab privacy policy</title>
+    <style>
+        :root {
+            color-scheme: light dark;
+            font-family: system-ui, sans-serif;
+            line-height: 1.65;
+        }
+
+        body {
+            margin: 0;
+        }
+
+        main {
+            max-width: 44rem;
+            margin-inline: auto;
+            padding: clamp(1.25rem, 5vw, 3rem);
+            overflow-wrap: anywhere;
+        }
+
+        h1, h2 {
+            line-height: 1.25;
+        }
+
+        h1 {
+            margin-block: 0 1.25rem;
+            font-size: clamp(1.75rem, 5vw, 2.5rem);
+        }
+
+        h2 {
+            margin-block: 2rem 0.75rem;
+            font-size: 1.375rem;
+        }
+
+        ul {
+            padding-inline-start: 1.5rem;
+        }
+
+        li + li {
+            margin-block-start: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>SF Lab privacy policy</h1>
+        <p>SF Lab is an independently developed browser extension by Ernest Koguc for tracking daily activities and estimating fight outcomes in Shakes &amp; Fidget. This policy covers the Chrome Web Store and Mozilla Add-ons versions of SF Lab.</p>
+
+        <section>
+            <h2>Game data in your browser</h2>
+            <p>When you choose the daily tracker or enable simulations, SF Lab reads game command responses received by the Shakes &amp; Fidget tab. It uses character and server details, game progress, and details of player profiles you view to display the character, daily activities, and simulation results. SF Lab processes this data in tab memory for the duration of the page session.</p>
+            <p>Your data-sharing choice and display preferences remain in IndexedDB for the game site. Display preferences include overlay position, size, opacity, and table layout. You can clear the saved preferences by clearing site data for <code>sfgame.net</code> and <code>play.sfgame.net</code> in your browser settings. This also clears other data those sites store in your browser.</p>
+        </section>
+
+        <section>
+            <h2>Online fight simulations</h2>
+            <p>If you enable online simulations, SF Lab sends the inputs needed to calculate win rates over HTTPS to the SF Simulator service at <code>sfsimulator.xyz</code>. Requests can refresh automatically as your character, dungeon progress, or viewed opponents change.</p>
+            <ul>
+                <li>Dungeon requests include your character’s and companions’ combat stats, derived equipment and bonus values, and dungeon progress.</li>
+                <li>Arena requests include your character’s and viewed opponents’ combat stats and derived equipment and bonus values. SF Lab uses temporary numbers to match returned win rates to opponents on your screen.</li>
+            </ul>
+            <p>Player names, game account IDs, and raw game responses stay in the browser. The simulation request uses the fields listed above and temporary opponent references. The HTTPS connection exposes ordinary network information to the service, including your IP address and the requesting game site’s origin.</p>
+            <p>The SF Simulator service processes inputs to return fight estimates. Its operational logs can include request inputs and metadata such as the endpoint, response status, and timing for troubleshooting.</p>
+            <p>SF Simulator sends server diagnostic logs to Sentry (Functional Software, Inc.), which processes them on behalf of Ernest Koguc. Sentry retains the structured request logs for 30 days. The store versions of SF Lab ship with client-side diagnostic reporting disabled.</p>
+            <p>Webio hosts SF Simulator and processes requests to deliver the service. Its web server logs may include connection information such as IP addresses and request times. For how Webio handles and retains this information, see <a href="https://www.webio.pl/polityka-prywatnosci.html">Webio’s privacy policy</a>.</p>
+        </section>
+
+        <section>
+            <h2>Your choices and data use</h2>
+            <p>Choose <strong>Don't enable simulations</strong> to use SF Lab with local processing only. You can turn online simulations on or off in <strong>SF Lab → Settings → Online simulations</strong>. Turning them off stops future simulation requests. You can also disable or remove the extension through your browser’s extension settings.</p>
+            <p>SF Lab uses game data solely to provide the features you choose and to operate and troubleshoot the simulation service. SF Lab’s use of user data adheres to the Chrome Web Store User Data Policy, including its Limited Use requirements.</p>
+            <p>For privacy questions or requests about your data, email Ernest Koguc at <a href="mailto:ernestkoguc@gmail.com">ernestkoguc@gmail.com</a>.</p>
+        </section>
+    </main>
+</body>
+</html>
