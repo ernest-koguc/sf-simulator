@@ -51,8 +51,21 @@ export function parseDiceGamesRemaining(data: number[]): number {
   return new ByteParser(data).unsignedAt(1, 0xff);
 }
 
-export function parseArenaFights(data: number[]): number {
-  return new ByteParser(data).unsignedAt(1, 0xff);
+export function parseArena(data: readonly (number | string)[]) {
+  const parser = new ByteParser(data);
+  const opponentIds = [2, 3, 4].map(index => readArenaValue(parser, index)).filter(id => id > 0);
+  return {
+    fightsToday: readArenaValue(parser, 1, 0xff),
+    opponentIds: [...new Set(opponentIds)],
+  };
+}
+
+function readArenaValue(parser: ByteParser, index: number, max?: number): number {
+  try {
+    return parser.unsignedAt(index, max);
+  } catch {
+    return 0;
+  }
 }
 
 export function parseCanAttackHydra(data: number[]): boolean {

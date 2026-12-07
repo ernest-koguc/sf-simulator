@@ -13,7 +13,8 @@ export class DungeonSimulator {
   public simulateOpenDungeons(fightable: Fightable, dungeons: Dungeons) {
     let body = this.createBody(dungeons, fightable);
 
-    return this.httpClient.post<SimulateDungeonResponse[]>(`${environment.apiUrl}/api/fightsimulation/dungeon`, body);
+    return this.httpClient.post<SimulateDungeonResponse[]>(`${environment.apiUrl}/api/fightsimulation/dungeon`, body,
+      { credentials: 'omit', referrerPolicy: 'no-referrer' });
   }
 
   private createBody(dungeons: Dungeons, fightable: Fightable) {

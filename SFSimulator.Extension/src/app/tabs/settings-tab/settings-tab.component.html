@@ -17,4 +17,12 @@
     </div>
     <p class="text-xs text-muted-foreground">Minimum {{ minHeight }}px. Tabs shrink to fit the game window.</p>
   </div>
+  <div hlmField>
+    <span hlmFieldTitle>Online simulations</span>
+    <p class="text-xs text-muted-foreground">Send character and viewed opponents’ combat stats and dungeon progress to sfsimulator.xyz to estimate win rates. The service may retain these inputs in diagnostic logs.</p>
+    <button hlmBtn type="button" variant="outline" size="sm" class="self-start"
+      (click)="gameData.setSimulations(!gameData.simulationsEnabled(), $event)">
+      {{ gameData.simulationsEnabled() ? 'Turn off simulations' : 'Enable simulations' }}
+    </button>
+  </div>
 </div>

@@ -2,9 +2,7 @@
 import { ChangeDetectionStrategy, Component, type EffectCleanupRegisterFn, ViewEncapsulation, afterRenderEffect, computed, inject, signal, untracked, viewChild } from '@angular/core';
 import { HlmBadge } from '@spartan-ng/helm/badge';
 import manifest from '../../extension/manifest.json';
-import { SFGameRequest } from './sfgame/SFGameModels';
-import { SFGameRequestHandler } from './services/SFGameRequestHandler';
-import { DungeonSimulator } from './services/DungeonSimulator';
+import { GameDataPreferences } from './services/GameDataPreferences';
 import { SessionManager } from './services/SessionManager';
 import { SettingsService } from './services/SettingsService';
 import type { WindowPosition } from './storage/SfLabDatabase';
@@ -21,11 +19,11 @@ import {
 import { HlmTabsImports } from '@spartan-ng/helm/tabs';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { SfLabLogo } from './sf-lab-logo/sf-lab-logo.component';
-import { captureExtensionError } from './monitoring/sentry';
 import { HomeTabComponent } from './tabs/home-tab/home-tab.component';
 import { TabContentComponent } from './tabs/tab-content/tab-content.component';
 import { LogsTabComponent } from './tabs/logs-tab/logs-tab.component';
 import { SettingsTabComponent } from './tabs/settings-tab/settings-tab.component';
+import { HlmLead } from '@spartan-ng/helm/typography';
 
 @Component({
   selector: 'sf-lab',
@@ -35,6 +33,7 @@ import { SettingsTabComponent } from './tabs/settings-tab/settings-tab.component
     HlmBadge,
     HlmButtonImports,
     HlmTabsImports,
+    HlmLead,
     HomeTabComponent,
     DungeonTabComponent,
     ArenaTabComponent,
@@ -56,41 +55,40 @@ export class AppComponent {
 
   public dungeonTab = viewChild(DungeonTabComponent);
 
-  public tracker = inject(SFGameRequestHandler);
-  public dungeonSimulator = inject(DungeonSimulator);
   public sessionManager = inject(SessionManager);
   public readonly settings = inject(SettingsService);
-  public readonly minimized = signal(true);
+  protected readonly gameData = inject(GameDataPreferences);
+  private readonly minimized = signal<boolean | null>(null);
+  protected readonly isMinimized = computed(() => this.minimized() ?? (this.gameData.mode() !== null));
 
   private readonly windowDrag = viewChild(CdkDrag);
 
   public loggedInAs = computed(() => this.sessionManager.current()?.playerName);
-  private last = Promise.resolve();
 
   constructor() {
     afterRenderEffect({
       mixedReadWrite: (onCleanup) => {
         const drag = this.windowDrag();
-        if (!drag) {
+        if (!drag || !this.gameData.ready()) {
           return;
         }
 
-        if (this.minimized()) {
+        if (this.isMinimized()) {
           this.positionMinimizedBar(drag);
         } else {
           this.observeWindowSize(drag, onCleanup);
         }
       },
     });
+  }
 
-    document.addEventListener('SFCommand' as any, async (event: CustomEvent) => {
-      this.last = this.last.then(() => this.queueCommand(event.detail)).catch((error) => {
-        captureExtensionError(error, 'game-response');
-        console.error('SFLab: Error while processing SFCommand: ' + error);
-        console.error("Logging before rethrow:", error.stack);
-        console.error(JSON.stringify(event.detail));
-      });
-    });
+  protected toggleMinimized(): void {
+    this.minimized.set(!this.isMinimized());
+  }
+
+  protected chooseGameDataMode(simulations: boolean, event: Event): void {
+    this.gameData.setSimulations(simulations, event);
+    this.minimized.set(false);
   }
 
   public savePosition(event: CdkDragEnd): void {
@@ -102,7 +100,7 @@ export class AppComponent {
       return;
     }
 
-    if (this.minimized()) {
+    if (this.isMinimized()) {
       const barRect = element.getBoundingClientRect();
       const boundaryRect = boundary.getBoundingClientRect();
       const availableHeight = boundaryRect.height - barRect.height;
@@ -165,9 +163,5 @@ export class AppComponent {
       x: Math.max(0, boundary.clientWidth - element.offsetWidth),
       y: Math.max(0, boundary.clientHeight - element.offsetHeight),
     };
-  }
-
-  private async queueCommand(gameRequest: SFGameRequest) {
-    await this.tracker.digestResponse(gameRequest)
   }
 }

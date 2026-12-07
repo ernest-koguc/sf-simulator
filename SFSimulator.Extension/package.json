@@ -7,6 +7,7 @@
     "start": "node scripts/angular.mjs serve",
     "build": "node scripts/angular.mjs build",
     "build:firefox": "node scripts/angular.mjs build:firefox",
+    "build:store": "node scripts/angular.mjs build:store --configuration production,store --output-path build/store && node scripts/firefox-source.mjs",
     "watch": "node scripts/angular.mjs build --watch --configuration development",
     "sentry:sourcemaps": "node scripts/sourcemaps.mjs",
     "test": "ng test",

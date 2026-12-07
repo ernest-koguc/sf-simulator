@@ -6,7 +6,7 @@ import { HlmScrollArea } from '@spartan-ng/helm/scroll-area';
 import { HlmSpinner } from '@spartan-ng/helm/spinner';
 import { HlmTableImports } from '@spartan-ng/helm/table';
 import { NgScrollbar } from 'ngx-scrollbar';
-import { catchError, map, of, startWith, switchMap } from 'rxjs';
+import { catchError, filter, map, of, startWith, switchMap, takeUntil } from 'rxjs';
 import { lucideArrowDown, lucideArrowDownUp, lucideArrowUp, lucideChevronDown, lucideCircleAlert, lucideRefreshCw } from '@ng-icons/lucide';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
@@ -18,6 +18,7 @@ import {
 } from '@tanstack/angular-table';
 import { BigNumberPipe } from '../../pipes/big-number.pipe';
 import { DungeonSimulator, DungeonTypeEnum, type SimulateDungeonResponse } from '../../services/DungeonSimulator';
+import { GameDataPreferences } from '../../services/GameDataPreferences';
 import { SessionManager } from '../../services/SessionManager';
 import { SettingsService } from '../../services/SettingsService';
 import { getSimulationErrorMessage } from '../../services/SimulationErrors';
@@ -79,6 +80,7 @@ export class DungeonTabComponent {
   public warningService = inject(WarningService);
   public warnings = this.warningService.dungeonWarnings;
   private readonly settings = inject(SettingsService);
+  private readonly gameData = inject(GameDataPreferences);
 
   readonly dungeonTypeToColorMap: Record<DungeonTypeEnum, string | undefined> =
     {
@@ -91,13 +93,14 @@ export class DungeonTabComponent {
       [DungeonTypeEnum.Sandstorm]: 'text-yellow-200',
     };
 
+  private readonly manualTrigger = signal(0);
+  private readonly sharingDisabled = toObservable(this.gameData.simulationsEnabled).pipe(filter(enabled => !enabled));
   private readonly simulationInput = computed(() => ({
     fightable: this.sessionManager.fightable(),
     dungeons: this.sessionManager.dungeons(),
+    enabled: this.gameData.simulationsEnabled(),
     manualTrigger: this.manualTrigger(),
   }));
-
-  private readonly manualTrigger = signal(0);
 
   triggerSimulation() {
     this.manualTrigger.update(t => t + 1);
@@ -106,8 +109,8 @@ export class DungeonTabComponent {
   private readonly simulation$ = toObservable(this.simulationInput).pipe(
     debounceWithMaxWait(500, 5000),
 
-    switchMap(({ fightable, dungeons }) => {
-      if (!fightable || !dungeons) {
+    switchMap(({ fightable, dungeons, enabled }) => {
+      if (!enabled || !this.gameData.simulationsEnabled() || !fightable || !dungeons) {
         return of({
           status: 'idle' as const,
           data: null
@@ -131,7 +134,8 @@ export class DungeonTabComponent {
           startWith({
             status: 'loading' as const,
             data: null
-          })
+          }),
+          takeUntil(this.sharingDisabled),
         );
     })
   );

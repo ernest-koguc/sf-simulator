@@ -15,10 +15,20 @@ export interface WindowSettings {
   dungeonColumnWidths: Record<string, number>;
 }
 
+export type GameDataMode = 'tracker' | 'simulations';
+
+export function isGameDataMode(value: unknown): value is GameDataMode {
+  return value === 'tracker' || value === 'simulations';
+}
+
 interface SfLabSchema extends DBSchema {
   settings: {
     key: 'window';
     value: WindowSettings;
+  };
+  'game-data': {
+    key: 'mode';
+    value: GameDataMode;
   };
 }
 
@@ -31,10 +41,13 @@ export class SfLabDatabase {
       return this.connection;
     }
 
-    const connection = openDB<SfLabSchema>('sf-lab', 1, {
+    const connection = openDB<SfLabSchema>('sf-lab', 2, {
       upgrade(database, oldVersion) {
         if (oldVersion < 1) {
           database.createObjectStore('settings');
+        }
+        if (oldVersion < 2) {
+          database.createObjectStore('game-data');
         }
       },
       blocking: async () => {

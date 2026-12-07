@@ -3,55 +3,60 @@ import { appConfig } from './app/app.config';
 import { AppComponent } from './app/app.component';
 import { SFGameRequest } from './app/sfgame/SFGameModels';
 import { captureExtensionError, initializeSentry } from './app/monitoring/sentry';
+import { GameDataPreferences } from './app/services/GameDataPreferences';
+import { SFGameRequestHandler } from './app/services/SFGameRequestHandler';
 
 initializeSentry();
 
-bootstrapApplication(AppComponent, appConfig)
+const application = bootstrapApplication(AppComponent, appConfig)
   .catch((err) => {
     captureExtensionError(err, 'bootstrap');
     console.error(err);
   });
 
-const { fetch: origFetch } = window;
+const gameFetch = window.fetch.bind(window);
+let pendingResponse = Promise.resolve();
+
 window.fetch = async (...args) => {
-  const response = await origFetch(...args);
-  if (!args || (args[0] as any)?.method === 'OPTIONS' || args[1]?.method === 'OPTIONS') {
-    return response;
-  }
-  if (!response.ok) {
+  const response = await gameFetch(...args);
+  if (!response.ok || !response.url || response.bodyUsed || response.body?.locked) {
     return response;
   }
 
-  try {
-    await processGameResponse(response);
-  } catch (error) {
-    captureExtensionError(error, 'game-response-interception');
+  const url = new URL(response.url);
+  const server = /^([a-z0-9-]+)\.sfgame\.([a-z]+)$/.exec(url.hostname);
+  const req = url.searchParams.get('req');
+  if (url.protocol === 'https:' && url.pathname === '/cmd.php' && server && req) {
+    const app = await application;
+    const preferences = app?.injector.get(GameDataPreferences);
+    if (app && preferences && (!preferences.ready() || preferences.mode() !== null)) {
+      const request = response.clone();
+      pendingResponse = pendingResponse.then(async () => {
+        await preferences.initialized;
+        if (preferences.mode() === null) {
+          void request.body?.cancel().catch(() => undefined);
+          return;
+        }
+        const gameRequest = await readGameResponse(request, req, `${server[1]}_${server[2]}`);
+        await app.injector.get(SFGameRequestHandler).digestResponse(gameRequest);
+      }).catch(error => {
+        captureExtensionError(error, 'game-response');
+      });
+    }
   }
 
   return response;
 };
 
-async function processGameResponse(response: Response): Promise<void> {
-  const url = response.url;
-  const urlParams = new URLSearchParams(url.split('?')[1] || '');
-  const req = urlParams.get('req');
-  if (!req) {
-    return;
-  }
-  let params = urlParams.get('params');
-
-  if (params) {
-    params = atob(params);
-  }
-
-  const body = (await response.clone().text()).replace(/^[^a-z]+|\|+$/gi, '');
+async function readGameResponse(response: Response, req: string, server: string): Promise<SFGameRequest> {
+  const body = (await response.text()).replace(/^[^a-z]+|\|+$/gi, '');
 
   const dictionary: { [key: string]: string } = {};
   const data = body.split('&').reduce((model, item) => {
     const [key, ...val] = item.split(':');
 
     const normalizedKey = key.replace(/\(\d+?\)| /g, '').split('.')[0].toLowerCase();
-    if (normalizedKey === 'otherplayerachievement' && val[0].startsWith('achievement')) {
+    if (normalizedKey === 'otherplayerachievement' && val[0]?.startsWith('achievement')) {
       val.splice(0, 1);
     }
 
@@ -60,16 +65,5 @@ async function processGameResponse(response: Response): Promise<void> {
     return model;
   }, dictionary);
 
-  const urlParts = url.toLowerCase().split(/.*\/(.*)\.sfgame\.(.*)\/.*/g);
-  const serverId = urlParts[1] + '_' + urlParts[2];
-  const gameRequest: SFGameRequest = {
-    req: req,
-    params: params,
-    data: data,
-    server: serverId,
-  };
-
-  document.dispatchEvent(new CustomEvent("SFCommand", {
-    bubbles: true, composed: true, detail: gameRequest
-  }));
+  return { req, params: null, data, server };
 }

@@ -60,7 +60,13 @@ function packageExtensions(staging, outputRoot, browsers) {
       if (browser === 'firefox') {
         const manifestPath = join(directory, 'manifest.json');
         const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
-        manifest.browser_specific_settings = { gecko: { id: 'sf-lab@sfsimulator.xyz' } };
+        manifest.browser_specific_settings = {
+          gecko: {
+            id: 'sf-lab@sfsimulator.xyz',
+            strict_min_version: '140.0',
+            data_collection_permissions: { required: ['websiteContent'] },
+          },
+        };
         writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
       }
       writeExtensionZip(directory, join(pending, `${browser}.zip`));

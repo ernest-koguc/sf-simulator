@@ -1,6 +1,6 @@
 @import '@angular/cdk/overlay-prebuilt.css';
 
-@import "tailwindcss";
+@import "tailwindcss" source("..");
 @import '@spartan-ng/brain/hlm-tailwind-preset.css';
 
 @theme {

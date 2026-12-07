@@ -15,9 +15,11 @@ import { parseOwnGroupSave } from '../sfgame/parsers/OwnGroupSaveParser';
 import { parsePortalProgress } from '../sfgame/parsers/PortalProgressParser';
 import { parseNumberList, parseResponseList } from '../sfgame/parsers/ResponseParser';
 import {
-  parseActiveWheelSpins, parseArenaFights, parseCanAttackHydra, parseCharacterStatus, parseDiceGamesRemaining,
+  parseActiveWheelSpins, parseArena, parseCanAttackHydra, parseCharacterStatus, parseDiceGamesRemaining,
   parseHasEternalPotion, parsePotions,
 } from '../sfgame/parsers/CharacterStatusParser';
+
+const OTHER_ARENA_PLAYERS_LIMIT = 7;
 
 @Injectable({ providedIn: 'root' })
 export class SFGameRequestHandler {
@@ -83,7 +85,14 @@ export class SFGameRequestHandler {
     update('ownplayersavepotions', 'potions', parsePotions);
     update('characterstatus', 'characterStatus', parseCharacterStatus);
     update('dice', 'diceGamesRemaining', parseDiceGamesRemaining);
-    update('arena', 'arenaFightsToday', parseArenaFights);
+    if (data['arena'] !== undefined) {
+      const { fightsToday, opponentIds } = parseArena(parseResponseList(data['arena']));
+      this.sessionManager.updateCurrent(current => {
+        current.arenaFightsToday = fightsToday;
+        current.arenaOpponentIds = opponentIds;
+        current.arenaOpponents = retainArenaOpponents(current);
+      });
+    }
     update('charactergroup', 'canAttackHydra', parseCanAttackHydra);
     if (data['wheelsactive'] !== undefined) {
       const wheelSpins = parseActiveWheelSpins(parseResponseList(data['wheelsactive']));
@@ -124,12 +133,22 @@ export class SFGameRequestHandler {
     }
 
     const opponent = parseOtherPlayer(data);
-    if (opponent) {
+    if (opponent && opponent.id !== this.sessionManager.current()?.ownPlayerSave?.ID) {
       this.sessionManager.updateCurrent(current => {
-        if (opponent.id !== current.ownPlayerSave?.ID) {
-          current.arenaOpponents = [opponent, ...current.arenaOpponents.filter(player => player.id !== opponent.id)];
-        }
+        current.arenaOpponents = [opponent, ...current.arenaOpponents.filter(player => player.id !== opponent.id)];
+        current.arenaOpponents = retainArenaOpponents(current);
       });
     }
   }
+}
+
+function retainArenaOpponents({ arenaOpponentIds, arenaOpponents }: SessionData) {
+  let otherPlayers = 0;
+  return arenaOpponents.filter(({ id }) => {
+    if (arenaOpponentIds.includes(id)) {
+      return true;
+    }
+    otherPlayers++;
+    return otherPlayers <= OTHER_ARENA_PLAYERS_LIMIT;
+  });
 }

@@ -16,7 +16,6 @@ const DEFAULT_SETTINGS: WindowSettings = {
 @Injectable({ providedIn: 'root' })
 export class SettingsService {
   private readonly database = inject(SfLabDatabase);
-  private readonly legacyStorageKey = 'sf-lab.settings';
   private readonly settings = signal<WindowSettings>(DEFAULT_SETTINGS);
   private readonly loaded = signal(false);
   private pendingChanges?: Partial<WindowSettings>;
@@ -107,36 +106,22 @@ export class SettingsService {
   private async readAndUpdate(changes?: Partial<WindowSettings>): Promise<WindowSettings> {
     const database = await this.database.open();
     const transaction = database.transaction('settings', 'readwrite');
-    const [result] = await Promise.all([
+    const [settings] = await Promise.all([
       transaction.store.get('window').then(async stored => {
-        const legacy = stored ? null : this.readLegacySettings();
-        const settings = { ...normalizeSettings(stored ?? legacy), ...changes };
+        const settings = { ...normalizeSettings(stored), ...changes };
         if (!stored || changes) {
           await transaction.store.put(settings, 'window');
         }
-        return { settings, legacy };
+        return settings;
       }),
       transaction.done,
     ]);
 
-    if (result.legacy) {
-      try {
-        localStorage.removeItem(this.legacyStorageKey);
-      } catch { }
-    }
-    return result.settings;
-  }
-
-  private readLegacySettings(): Partial<WindowSettings> | null {
-    try {
-      return JSON.parse(localStorage.getItem(this.legacyStorageKey) ?? 'null');
-    } catch {
-      return null;
-    }
+    return settings;
   }
 }
 
-function normalizeSettings(saved: Partial<WindowSettings> | null): WindowSettings {
+function normalizeSettings(saved: Partial<WindowSettings> | undefined): WindowSettings {
   return {
     position: normalizePosition(saved?.position),
     minimizedPosition: typeof saved?.minimizedPosition === 'number' && Number.isFinite(saved.minimizedPosition)

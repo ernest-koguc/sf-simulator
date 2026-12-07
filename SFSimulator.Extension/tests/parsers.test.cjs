@@ -126,7 +126,12 @@ test('status, potions, wheel, dice, arena and hydra use their separate response 
   assert.equal(status.parseHasEternalPotion(words(10, { 7: 16 })), false);
   assert.equal(status.parseActiveWheelSpins([2, 2, 3, 3, 1792195201, 3, 0, 0, 0]), 3);
   assert.equal(status.parseDiceGamesRemaining([999, 6]), 6);
-  assert.equal(status.parseArenaFights([999, 10]), 10);
+  assert.deepEqual(status.parseArena(parseNumberList('1796647984/1/40383/6392/84098/1/4')), {
+    fightsToday: 1, opponentIds: [40383, 6392, 84098],
+  });
+  assert.deepEqual(status.parseArena(['future', '10', 'invalid', '6392', '4294967296', 'future']), {
+    fightsToday: 10, opponentIds: [6392],
+  });
   assert.equal(status.parseCanAttackHydra([999, 0, 888, 1]), true);
   assert.equal(status.parseCanAttackHydra([999, 0, 888, 0]), false);
   assert.equal(status.parseDiceGamesRemaining([0, 256]), 0);
@@ -331,6 +336,38 @@ test('handler routes modern split responses, processes parameterless login, and 
   assert.equal(context.sessions.current().dungeons.Shadow[0], 4);
   assert.equal(context.sessions.current().diceGamesRemaining, 0);
   assert.deepEqual(context.sessions.current().activeEvents, [EventType.LuckyDay]);
+});
+
+test('handler tracks the current arena lineup and seven recently viewed other players per character', async t => {
+  const { sessions, handler, injector } = handlerContext();
+  t.after(() => injector.destroy());
+  const arena = '1796647984/1/40383/6392/84098/1/4';
+  const lineup = [40383, 6392, 84098];
+  const viewPlayer = id => handler.digestResponse(request({
+    otherplayersavecharacter: character(id), otherplayername: `Player ${id}`,
+  }));
+  const savedIds = () => sessions.current().arenaOpponents.map(({ id }) => id);
+
+  await handler.digestResponse(request({ ownplayersavecharacter: character(), arena }));
+  assert.deepEqual(sessions.current().arenaOpponentIds, lineup);
+  for (const id of [...lineup, 101, 102, 103, 104, 105, 106, 107, 108]) {
+    await viewPlayer(id);
+  }
+  assert.deepEqual(savedIds(), [108, 107, 106, 105, 104, 103, 102, 84098, 6392, 40383]);
+  await viewPlayer(102);
+  assert.deepEqual(savedIds(), [102, 108, 107, 106, 105, 104, 103, 84098, 6392, 40383]);
+  assert.deepEqual(sessions.current().arenaOpponentIds, lineup);
+
+  await handler.digestResponse(request({ arena: [1796648584, 2, 108, 201, 202, 1, 4] }, 'ArenaFight'));
+  assert.deepEqual(sessions.current().arenaOpponentIds, [108, 201, 202]);
+  assert.equal(sessions.current().arenaFightsToday, 2);
+  assert.deepEqual(savedIds(), [102, 108, 107, 106, 105, 104, 103, 84098]);
+
+  await handler.digestResponse(request({ ownplayersavecharacter: character(43) }));
+  assert.deepEqual(sessions.current().arenaOpponentIds, []);
+  assert.deepEqual(savedIds(), []);
+  await handler.digestResponse(request({ ownplayersavecharacter: character() }));
+  assert.deepEqual(sessions.current().arenaOpponentIds, [108, 201, 202]);
 });
 
 test('handler keeps account state isolated', async t => {

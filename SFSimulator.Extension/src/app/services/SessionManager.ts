@@ -91,6 +91,7 @@ export function createSessionData(): SessionData {
     wheelSpinsToday: null,
     diceGamesRemaining: null,
     arenaFightsToday: null,
+    arenaOpponentIds: [],
     arenaOpponents: [],
     canAttackHydra: null,
     expedition: null,
@@ -119,6 +120,7 @@ export type SessionData = {
   wheelSpinsToday: number | null;
   diceGamesRemaining: number | null;
   arenaFightsToday: number | null;
+  arenaOpponentIds: number[];
   arenaOpponents: ArenaOpponent[];
   canAttackHydra: boolean | null;
   expedition: Expedition[] | null;

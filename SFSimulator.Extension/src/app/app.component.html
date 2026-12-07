@@ -1,12 +1,12 @@
 @let current = sessionManager.current();
-@let isMinimized = minimized();
+@let isMinimized = this.isMinimized();
 <div class="extension-overlay pointer-events-none fixed inset-0 z-2147483647">
   <div tab='home' cdkDrag cdkDragBoundary=".extension-overlay"
     [cdkDragLockAxis]="isMinimized ? 'y' : null"
     (cdkDragEnded)="savePosition($event)"
     [style.opacity]="isMinimized ? 1 : settings.opacity()"
     [class.extension-panel-minimized]="isMinimized"
-    [class.invisible]="!settings.ready()"
+    [class.invisible]="!settings.ready() || !gameData.ready()"
     class="pointer-events-auto absolute top-0 left-0 flex w-100 max-w-full max-h-full flex-col overflow-hidden bg-background text-foreground font-normal rounded-xl shadow-2xl">
     <div class="extension-title-bar flex w-full shrink-0 select-none items-center px-1 py-2">
       <div cdkDragHandle class="extension-title flex flex-1 touch-none items-center cursor-grab active:cursor-grabbing">
@@ -15,51 +15,66 @@
       </div>
       <button hlmBtn type="button" variant="ghost" size="icon-sm"
         [title]="isMinimized ? 'Restore SF Lab' : 'Minimize SF Lab'"
-        (click)="minimized.set(!isMinimized)">
+        (click)="toggleMinimized()">
         <ng-icon [name]="isMinimized ? 'lucideMaximize2' : 'lucideMinus'" />
       </button>
     </div>
     <div class="flex min-h-0 flex-col" [hidden]="isMinimized">
-      <hlm-tabs tab='home' class="min-h-0">
-        <hlm-tabs-list class='w-full shrink-0'>
-          <button class="flex-0" hlmTabsTrigger="home"><ng-icon name='lucideHome'/></button>
-          <button hlmTabsTrigger="dungeon" [disabled]='current == null'>Dungeons</button>
-          <button hlmTabsTrigger='arena' [disabled]='current == null'>Arena</button>
-          <button hlmTabsTrigger="dailies" [disabled]='current == null'>Dailies</button>
-          <button class="flex-0" hlmTabsTrigger="logs"><ng-icon name='lucideHistory'/></button>
-          <button class="flex-0" hlmTabsTrigger='settings'><ng-icon name='lucideSettings'/></button>
-        </hlm-tabs-list>
-        <tab-content hlmTabsContent='home'>
-          <home-tab/>
-        </tab-content>
-        <div hlmTabsContent='dungeon' class='simulation-tab-content'>
-          <dungeon-tab [style.height.px]='settings.height()'/>
+      @if (gameData.mode() === null) {
+        <section class="flex min-h-0 flex-col gap-3 overflow-auto px-5 pb-5 pt-2">
+          <h2 class="text-base font-semibold">Choose how <span hlmLead>SF Lab</span> uses game data</h2>
+          <p class="text-sm">If you enable simulations, SF Lab sends combat stats, dungeon progress, and viewed opponents’ combat stats to sfsimulator.xyz
+          over HTTPS to estimate win rates. The service may record these inputs in diagnostic logs.
+          This is necessary for things like dungeon and arena simulations.</p>
+          <p class="text-sm">If you don't enable simulations, you can still use Dailies -this tab reads game responses to show your character and daily progress. That processing stays in your browser.</p>
+          <p class="text-sm text-muted-foreground">You can change this choice in Settings at any point. If you’re already signed in, reload the game after choosing.</p>
+          <div class="flex flex-wrap gap-2">
+            <button hlmBtn type="button" variant="outline" (click)="chooseGameDataMode(false, $event)">Don't enable simulations</button>
+            <button class='text-primary' hlmBtn type="button" variant="outline" (click)="chooseGameDataMode(true, $event)">Enable simulations</button>
+          </div>
+        </section>
+      } @else {
+        <hlm-tabs tab='home' class="min-h-0">
+          <hlm-tabs-list class='w-full shrink-0'>
+            <button class="flex-0" hlmTabsTrigger="home"><ng-icon name='lucideHome'/></button>
+            <button hlmTabsTrigger="dungeon" [disabled]="current == null || !gameData.simulationsEnabled()">Dungeons</button>
+            <button hlmTabsTrigger='arena' [disabled]="current == null || !gameData.simulationsEnabled()">Arena</button>
+            <button hlmTabsTrigger="dailies" [disabled]='current == null'>Dailies</button>
+            <!-- <button class="flex-0" hlmTabsTrigger="logs"><ng-icon name='lucideHistory'/></button> -->
+            <button class="flex-0" hlmTabsTrigger='settings'><ng-icon name='lucideSettings'/></button>
+          </hlm-tabs-list>
+          <tab-content hlmTabsContent='home'>
+            <home-tab/>
+          </tab-content>
+          <div hlmTabsContent='dungeon' class='simulation-tab-content'>
+            <dungeon-tab [style.height.px]='settings.height()'/>
+          </div>
+          <div hlmTabsContent='arena' class='simulation-tab-content'>
+            <arena-tab [style.height.px]='settings.height()'/>
+          </div>
+          <tab-content hlmTabsContent='dailies'>
+            <dailies-tab/>
+          </tab-content>
+          <!-- <tab-content hlmTabsContent='logs'> -->
+          <!--   <logs-tab/> -->
+          <!-- </tab-content> -->
+          <tab-content hlmTabsContent='settings'>
+            <settings-tab/>
+          </tab-content>
+        </hlm-tabs>
+        <div class='flex shrink-0 justify-center items-center gap-1 pb-5 pt-2 px-5 text-xs font-bold'>
+          @if (current) {
+            <span class='text-primary'>{{ current.playerName }}</span>
+            |
+            <span class='text-secondary'>{{ current.server }}</span>
+          }
+          @else {
+            <span class='text-destructive'>You are currently not logged in to any character.</span>
+          }
+          <span class='mx-auto'></span>
+          <span hlmBadge variant="outline">ver {{ version }}</span>
         </div>
-        <div hlmTabsContent='arena' class='simulation-tab-content'>
-          <arena-tab [style.height.px]='settings.height()'/>
-        </div>
-        <tab-content hlmTabsContent='dailies'>
-          <dailies-tab/>
-        </tab-content>
-        <tab-content hlmTabsContent='logs'>
-          <logs-tab/>
-        </tab-content>
-        <tab-content hlmTabsContent='settings'>
-          <settings-tab/>
-        </tab-content>
-      </hlm-tabs>
-      <div class='flex shrink-0 justify-center items-center gap-1 pb-5 pt-2 px-5 text-xs font-bold'>
-        @if (current) {
-          <span class='text-primary'>{{ current.playerName }}</span>
-          |
-          <span class='text-secondary'>{{ current.server }}</span>
-        }
-        @else {
-          <span class='text-destructive'>You are currently not logged in to any character.</span>
-        }
-        <span class='mx-auto'></span>
-        <span hlmBadge variant="outline">ver {{ version }}</span>
-      </div>
+      }
     </div>
   </div>
 </div>
