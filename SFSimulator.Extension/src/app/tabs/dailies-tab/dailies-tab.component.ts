@@ -37,7 +37,7 @@ export class DailiesTabComponent {
     if (characterStatus) {
       const maxThirst = characterStatus.MaxBeers * 20 + 100;
       const usedThirst = 100 + (characterStatus.UsedBeers * 20) - (characterStatus.ThirstLeft / 60);
-      dailies[TaskType.DoExpeditions].Completed = maxThirst === usedThirst;
+      dailies[TaskType.DoExpeditions].Completed = usedThirst >= maxThirst;
       dailies[TaskType.DoExpeditions].Progress = `${usedThirst}/${maxThirst}`;
     } else {
       delete dailies[TaskType.DoExpeditions];

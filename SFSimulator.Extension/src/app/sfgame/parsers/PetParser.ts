@@ -1,7 +1,6 @@
 import { Pets } from '../SFGameModels';
 import { ByteParser } from './ByteParser';
 
-// Pets::update: habitat order is Shadow, Light, Earth, Fire, Water.
 export function parsePets(data: number[]): Pets {
   const parser = new ByteParser(data);
   return {
