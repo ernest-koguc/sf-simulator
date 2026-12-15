@@ -6,7 +6,7 @@ public class SimulateArenaHandler(IDungeonSimulator dungeonSimulator)
 {
     private const int MaxOpponents = 10;
 
-    public Results<Ok<Dictionary<Pid, decimal>>, BadRequest<string>> HandleSimulateDungeonAsync(SimulateArenaRequest request)
+    public Results<Ok<Dictionary<Pid, decimal>>, BadRequest<string>> HandleSimulateArenaAsync(SimulateArenaRequest request)
     {
         if (request.Iterations > 1_000_000)
         {

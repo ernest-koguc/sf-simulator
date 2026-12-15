@@ -28,6 +28,7 @@ foreach (var type in TypesMapper.Types)
 
 builder.Services.AddScoped<SimulateDungeonHandler>();
 builder.Services.AddScoped<SimulateArenaHandler>();
+builder.Services.AddScoped<SimulatePetHandler>();
 builder.Services.AddOptions<RequestLoggingOptions>()
     .BindConfiguration("RequestLogging")
     .Validate(options => options.BodyLimitBytes is >= 0 and <= 1024 * 1024,
@@ -57,9 +58,10 @@ fightSimulationGroup.MapPost("/dungeon", (SimulateDungeonRequest request, Simula
         => handler.HandleSimulateDungeonAsync(request));
 
 fightSimulationGroup.MapPost("/arena", (SimulateArenaRequest request, SimulateArenaHandler handler)
-        => handler.HandleSimulateDungeonAsync(request));
+        => handler.HandleSimulateArenaAsync(request));
 
-
+fightSimulationGroup.MapPost("/pet", (SimulatePetRequest request, SimulatePetHandler handler)
+        => handler.HandleSimulatePetAsync(request));
 
 app.Run();
 
@@ -69,6 +71,8 @@ app.Run();
 [JsonSerializable(typeof(SimulateArenaRequest))]
 [JsonSerializable(typeof(Dictionary<Pid, decimal>))]
 [JsonSerializable(typeof(Pid))]
+[JsonSerializable(typeof(SimulatePetRequest))]
+[JsonSerializable(typeof(Dictionary<int, decimal>))]
 internal partial class AppJsonSerializerContext : JsonSerializerContext
 {
 }

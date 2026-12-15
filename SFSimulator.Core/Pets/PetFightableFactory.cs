@@ -2,6 +2,22 @@
 
 public class PetFightableFactory : IPetFightableFactory
 {
+    public PetFightable CreatePetFightable(PetElementType element, int position, int level,
+            int pack, int at100Level, int gladiatorLevel)
+    {
+        var petClass = element switch 
+        {
+            PetElementType.Shadow => Shadow[position - 1].Class,
+            PetElementType.Light => Light[position - 1].Class,
+            PetElementType.Earth => Earth[position - 1].Class,
+            PetElementType.Fire => Fire[position - 1].Class,
+            PetElementType.Water => Water[position - 1].Class,
+            _ => throw new ArgumentOutOfRangeException(nameof(element)),
+        };
+
+        var bonus = pack * 0.05M + at100Level * 0.05M;
+        return CreatePetFightable(element, level, petClass, position, 1 + bonus, gladiatorLevel);
+    }
     public PetFightable CreatePetFightable(Pet pet, PetsState petsState, int gladiatorLevel)
     {
         var classLevel = pet.ElementType switch
