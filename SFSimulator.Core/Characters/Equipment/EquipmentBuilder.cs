@@ -276,14 +276,16 @@ public class EquipmentBuilder(ItemAttributeType itemAttributeType, int character
         if (item.ItemType != ItemType.Weapon)
             throw new ArgumentException("Item is not a weapon", nameof(item));
 
-        return new RawWeapon
-        {
-            MinDmg = item.MinDmg,
-            MaxDmg = item.MaxDmg,
-            RuneType = item.RuneType,
-            RuneValue = item.RuneValue
-        };
+        return ToRawWeapon((IWeaponable)item);
     }
+
+    internal static RawWeapon ToRawWeapon(IWeaponable weapon) => new()
+    {
+        MinDmg = weapon.MinDmg,
+        MaxDmg = weapon.MaxDmg,
+        RuneType = weapon.RuneType,
+        RuneValue = weapon.RuneValue
+    };
 
     /// <summary>
     /// Compares equipment item <paramref name="x"/> with this instance.

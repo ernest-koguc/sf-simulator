@@ -39,6 +39,9 @@ public class DungeonSimulator(IFightContextFactory dungeonableContextFactory, IG
     public DungeonSimulationResult SimulateDungeon<T, E>(DungeonEnemy dungeonEnemy, IFightable<T> character, IFightable<E>[] companions,
         DungeonSimulationOptions options) where T : IWeaponable where E : IWeaponable
     {
+        if (dungeonEnemy.Class == ClassType.Mirror)
+            dungeonEnemy = dungeonEnemy.CreateMirror(character);
+
         var random = new CombatRandom();
         var companionCount = dungeonEnemy.Dungeon.Type.WithCompanions ? companions.Length : 0;
         var lookupContext = new (FightContext LeftSide, FightContext RightSide)[companionCount + 1];

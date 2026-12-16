@@ -263,22 +263,7 @@ internal static class DungeonProviderExtensions
         var mirrorEnemies = dungeonEnemies.Where(e => e.IsDefeated == false && e.Dungeon.Position is 9 or 109 && e.Position is 10);
         foreach (var mirrorEnemy in mirrorEnemies)
         {
-            mirrorEnemy.Class = simulationContext.Class;
-            mirrorEnemy.Strength = simulationContext.Strength;
-            mirrorEnemy.Dexterity = simulationContext.Dexterity;
-            mirrorEnemy.Intelligence = simulationContext.Intelligence;
-            mirrorEnemy.Constitution = simulationContext.Constitution;
-            mirrorEnemy.Luck = simulationContext.Luck;
-            if (simulationContext.FirstWeapon is not null)
-                mirrorEnemy.FirstWeapon = EquipmentBuilder.ToRawWeapon(simulationContext.FirstWeapon);
-            if (simulationContext.SecondWeapon is not null)
-                mirrorEnemy.SecondWeapon = EquipmentBuilder.ToRawWeapon(simulationContext.SecondWeapon);
-            mirrorEnemy.Armor = simulationContext.Armor;
-            mirrorEnemy.Reaction = simulationContext.Reaction;
-            mirrorEnemy.LightningResistance = simulationContext.LightningResistance;
-            mirrorEnemy.ColdResistance = simulationContext.ColdResistance;
-            mirrorEnemy.FireResistance = simulationContext.FireResistance;
-            mirrorEnemy.Health = simulationContext.Health / (simulationContext.Level + 1) * (mirrorEnemy.Level + 1);
+            mirrorEnemy.InitializeMirror(simulationContext);
         }
 
         return dungeonEnemies;

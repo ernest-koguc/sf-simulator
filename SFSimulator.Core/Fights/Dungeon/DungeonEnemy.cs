@@ -86,4 +86,31 @@ public class DungeonEnemy : IFightable<RawWeapon>
         var classConfiguration = ClassConfigurationProvider.Get(@class);
         Armor = (int)(Level * classConfiguration.MaxArmorReduction * 100 / classConfiguration.ArmorMultiplier * armorMultiplier);
     }
+
+    internal DungeonEnemy CreateMirror<T>(IFightable<T> character) where T : IWeaponable
+    {
+        var mirror = (DungeonEnemy)MemberwiseClone();
+        mirror.InitializeMirror(character);
+        return mirror;
+    }
+
+    internal void InitializeMirror<T>(IFightable<T> character) where T : IWeaponable
+    {
+        Class = character.Class;
+        Strength = character.Strength;
+        Dexterity = character.Dexterity;
+        Intelligence = character.Intelligence;
+        Constitution = character.Constitution;
+        Luck = character.Luck;
+        FirstWeapon = character.FirstWeapon is { } firstWeapon ? EquipmentBuilder.ToRawWeapon(firstWeapon) : null;
+        SecondWeapon = character.SecondWeapon is { } secondWeapon ? EquipmentBuilder.ToRawWeapon(secondWeapon) : null;
+        Armor = character.Armor;
+        Reaction = character.Reaction;
+        LightningResistance = character.LightningResistance;
+        ColdResistance = character.ColdResistance;
+        FireResistance = character.FireResistance;
+        Health = (long)(character.Constitution * (character.Level + 1) * ClassConfigurationProvider.Get(character.Class).HealthMultiplier);
+        if (Dungeon.Type.WithCompanions)
+            Health *= 4;
+    }
 }

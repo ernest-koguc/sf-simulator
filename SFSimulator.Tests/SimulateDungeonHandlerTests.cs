@@ -142,6 +142,50 @@ public class SimulateDungeonHandlerTests
         Assert.IsTrue(enemies.All(enemy => enemy.Position == 1));
     }
 
+    [TestMethod]
+    [DataRow(false, 9, 195)]
+    [DataRow(true, 109, 350)]
+    public void HandleSimulateDungeon_simulates_mirror_floors_with_player_stats(bool shadow, int dungeonPosition, int level)
+    {
+        var progress = CreateLockedProgress();
+        progress[8] = 9;
+        var state = shadow ? new DungeonState([], progress, []) : new DungeonState(progress, [], []);
+        var player = new Player(ClassType.DemonHunter, 231, 838, 5810, 1465, 8028, 3325, 8_120_482, 10_411,
+            new Weapon(429, 805, RuneType.FireDamage, 8), new Weapon(1, 1, RuneType.None, 0),
+            1, 3.04, 10, 0, 0, 31, 9);
+        var bert = new SFSimulator.Api.Companion(ClassType.Warrior, 7108, 757, 710, 5088, 3518, 7_848_585, 10633,
+            new Weapon(404, 516, RuneType.LightningDamage, 8), 0, 2.99, 0, 19, 0);
+        var mark = new SFSimulator.Api.Companion(ClassType.Mage, 805, 785, 5361, 6116, 3828, 3_247_891, 2403,
+            new Weapon(685, 1529, RuneType.ColdDamage, 9), 0, 2.99, 8, 7, 12);
+        var kuni = new SFSimulator.Api.Companion(ClassType.Scout, 1207, 4628, 1159, 5331, 2990, 5_662_035, 2597,
+            new Weapon(285, 695, RuneType.ColdDamage, 6), 0, 2.99, 5, 0, 12);
+        var dungeonProvider = new DungeonProvider();
+        var simulator = new RecordingDungeonSimulator(DependencyProvider.Get<IDungeonSimulator>());
+        var handler = new SimulateDungeonHandler(simulator, dungeonProvider, DependencyProvider.Get<IGameFormulasService>());
+
+        var result = handler.HandleSimulateDungeonAsync(new SimulateDungeonRequest(100_000, 100_000, state, player, [bert, mark, kuni]));
+
+        Assert.IsInstanceOfType<Ok<List<SimulateDungeonResponse>>>(result.Result);
+        var response = ((Ok<List<SimulateDungeonResponse>>)result.Result).Value!.Single();
+        Assert.AreEqual(10, response.DungeonMetadata.Position);
+        Assert.IsTrue(response.WinRatio is >= 0 and <= 1);
+        Console.WriteLine($"Winratio: {response.WinRatio} {shadow}");
+
+        var enemy = simulator.Enemies.Single();
+        Assert.AreEqual(dungeonPosition, enemy.Dungeon.Position);
+        Assert.AreEqual(level, enemy.Level);
+        Assert.AreEqual(player.Class, enemy.Class);
+        Assert.AreEqual(player.Dexterity, enemy.Dexterity);
+        Assert.AreEqual(player.Armor, enemy.Armor);
+        Assert.AreEqual(player.Reaction, enemy.Reaction);
+        Assert.AreEqual(player.ColdResistance, enemy.ColdResistance);
+        Assert.AreEqual((player.Level + 1) * player.Constitution * ClassConfigurationProvider.Get(player.Class).HealthMultiplier * (shadow ? 4 : 1), enemy.Health);
+        Assert.AreEqual(player.FirstWeapon!.MinDmg, enemy.FirstWeapon!.MinDmg);
+        Assert.AreEqual(player.SecondWeapon!.RuneType, enemy.SecondWeapon!.RuneType);
+        Assert.AreEqual(player.SecondWeapon.RuneValue, enemy.SecondWeapon.RuneValue);
+        Assert.AreEqual(ClassType.Mirror, dungeonProvider.GetDungeonEnemy(dungeonPosition, 10).Class);
+    }
+
     private static int[] CreateLockedProgress() => Enumerable.Repeat(-2, 37).ToArray();
 
     private static List<DungeonEnemy> GetSimulatedEnemies(DungeonState state)
@@ -165,15 +209,17 @@ public class SimulateDungeonHandlerTests
         return simulator.Enemies;
     }
 
-    private sealed class RecordingDungeonSimulator : IDungeonSimulator
+    private sealed class RecordingDungeonSimulator(IDungeonSimulator? simulator = null) : IDungeonSimulator
     {
         public List<DungeonEnemy> Enemies { get; } = [];
 
         public DungeonSimulationResult SimulateDungeon<T, E>(DungeonEnemy dungeonEnemy, IFightable<T> character,
             IFightable<E>[] companions, DungeonSimulationOptions options) where T : IWeaponable where E : IWeaponable
         {
-            Enemies.Add(dungeonEnemy);
-            return DungeonSimulationResult.FailedResult(0, dungeonEnemy);
+            var result = simulator?.SimulateDungeon(dungeonEnemy, character, companions, options)
+                ?? DungeonSimulationResult.FailedResult(0, dungeonEnemy);
+            Enemies.Add(result.DungeonEnemy);
+            return result;
         }
 
         public Task<DungeonSimulationResult> SimulateDungeonAsync<T, E>(DungeonEnemy dungeonEnemy, IFightable<T> character,
