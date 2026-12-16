@@ -1,5 +1,13 @@
 <div hlmFieldGroup class="gap-5">
   <div hlmField>
+    <span hlmFieldTitle>Online simulations</span>
+    <p class="text-xs text-muted-foreground">Send character and viewed opponents’ combat stats and dungeon progress to sfsimulator.xyz to estimate win rates. The service may retain these inputs in diagnostic logs.</p>
+    <button hlmBtn type="button" [variant]="gameData.simulationsEnabled() ? 'destructive' : 'clear'"
+      size="sm" class="self-start" (click)="gameData.setSimulations(!gameData.simulationsEnabled(), $event)">
+      {{ gameData.simulationsEnabled() ? 'Turn off simulations' : 'Enable simulations' }}
+    </button>
+  </div>
+  <div hlmField>
     <div class="flex items-center justify-between gap-2">
       <span hlmFieldTitle>Window opacity</span>
       <span class="text-muted-foreground tabular-nums">{{ opacityPercent() }}%</span>
@@ -18,11 +26,8 @@
     <p class="text-xs text-muted-foreground">Minimum {{ minHeight }}px. Tabs shrink to fit the game window.</p>
   </div>
   <div hlmField>
-    <span hlmFieldTitle>Online simulations</span>
-    <p class="text-xs text-muted-foreground">Send character and viewed opponents’ combat stats and dungeon progress to sfsimulator.xyz to estimate win rates. The service may retain these inputs in diagnostic logs.</p>
-    <button hlmBtn type="button" variant="outline" size="sm" class="self-start"
-      (click)="gameData.setSimulations(!gameData.simulationsEnabled(), $event)">
-      {{ gameData.simulationsEnabled() ? 'Turn off simulations' : 'Enable simulations' }}
-    </button>
+    <label hlmFieldLabel for="sf-lab-window-shortcut">Minimize or restore SF Lab</label>
+    <app-keybinding controlId="sf-lab-window-shortcut" [value]="settings.windowShortcut()"
+      (valueChange)="settings.setWindowShortcut($event)" />
   </div>
 </div>

@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
+import type { Keybinding } from '../shared/keybinding/keybinding';
 
 export interface WindowPosition {
   readonly x: number;
@@ -11,6 +12,7 @@ export interface WindowSettings {
   minimizedPosition: number;
   opacity: number;
   maxHeight: number;
+  windowShortcut: Keybinding | null;
   dungeonColumnVisibility: Record<string, boolean>;
   dungeonColumnWidths: Record<string, number>;
 }

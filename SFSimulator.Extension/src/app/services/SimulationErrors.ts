@@ -1,11 +1,14 @@
 import { HttpErrorResponse } from '@angular/common/http';
 
-export function getSimulationErrorMessage(error: unknown, activity: 'dungeons' | 'arena fights'): string {
+export function getSimulationErrorMessage(error: unknown, activity: 'dungeons' | 'arena fights' | 'pet dungeons'): string {
   if (error instanceof HttpErrorResponse) {
     switch (error.status) {
       case 0:
         return 'Could not reach the simulation server. Check your connection and try again.';
       case 400:
+        if (activity === 'pet dungeons') {
+          return 'The simulation server could not process these pet settings.';
+        }
         return 'The character data could not be processed. Try relogging to your character again.';
       case 408:
       case 504:

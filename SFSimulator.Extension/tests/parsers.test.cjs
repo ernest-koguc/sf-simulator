@@ -159,12 +159,26 @@ test('tower uses three 148-word companion records, base attributes, server bonus
   assert.deepEqual(parseTower(data).Underworld, { Gladiator: 0, TimeMachineThirst: 0 });
 });
 
-test('pet attribute bonuses, arena flags and guild pet cap are parsed', () => {
-  assert.deepEqual(parsePets(words(228, { 104: 11, 105: 22, 106: 33, 107: 44, 108: 55, 223: 1, 225: 1, 226: 2, 227: 1 })), {
+test('pet bonuses, habitat levels and progress, arena flags and guild pet cap are parsed', () => {
+  const { Habitats, ...pets } = parsePets(words(243, {
+    2: 1, 21: 100, 22: 112, 42: 80, 62: 70, 82: 91, 101: 40,
+    104: 11, 105: 22, 106: 33, 107: 44, 108: 55,
+    210: 19, 211: 20, 212: 5, 213: 8, 214: 1,
+    223: 1, 225: 1, 226: 2, 227: 1,
+    238: 75, 239: 0, 240: 18, 241: 30, 242: 3,
+  }));
+  assert.deepEqual(pets, {
     Shadow: 11, Light: 22, Earth: 33, Fire: 44, Water: 55,
     ShadowArenaFought: true, LightArenaFought: false, EarthArenaFought: true,
     FireArenaFought: false, WaterArenaFought: true,
   });
+  assert.deepEqual(Habitats, [
+    { element: 'Shadow', levels: words(20, { 0: 1, 19: 100 }), defeated: 19 },
+    { element: 'Light', levels: words(20, { 0: 112 }), defeated: 20 },
+    { element: 'Earth', levels: words(20, { 0: 80 }), defeated: 5 },
+    { element: 'Fire', levels: words(20, { 0: 70 }), defeated: 8 },
+    { element: 'Water', levels: words(20, { 0: 91, 19: 40 }), defeated: 1 },
+  ]);
   assert.deepEqual(parseOwnGroupSave(words(379, { 378: 100 })), { PetMaxLevel: 100 });
 });
 

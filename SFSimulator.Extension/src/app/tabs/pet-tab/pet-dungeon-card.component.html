@@ -1,0 +1,97 @@
+<section class="flex flex-col gap-2 rounded-md border p-2.5" [class]="colors()">
+  <div class="flex items-center justify-between gap-2">
+    <h3 class="text-sm font-semibold">{{ habitat().element }}</h3>
+    @if (!defeated() && obtainedPets().length) {
+      <div class="size-8 shrink-0">
+        @if (edited()) {
+          <button hlmBtn type="button" variant="ghost" size="icon-sm" title="Restore defaults"
+            (click)="matchup.set(defaults())">
+            <ng-icon name="lucideUndo2" />
+          </button>
+        }
+      </div>
+    }
+  </div>
+
+  @if (defeated()) {
+    <p class="text-sm text-muted-foreground">Dungeon beaten.</p>
+  } @else if (!obtainedPets().length) {
+    <p class="text-sm text-muted-foreground">No pets obtained.</p>
+  } @else {
+    @let values = matchup();
+    <div class="grid grid-cols-2 gap-2 text-sm text-foreground">
+      <hlm-select class="min-w-0" [value]="values.position" [itemToString]="petLabel"
+        [state]="active() ? null : 'closed'" (valueChange)="choosePet($event)">
+        <label class="flex flex-col gap-1">
+          Your Pet
+          <hlm-select-trigger class="w-full">
+            <hlm-select-value class="min-w-0 truncate" />
+          </hlm-select-trigger>
+        </label>
+        <hlm-select-content *hlmSelectPortal>
+          <hlm-select-group>
+            @for (pet of obtainedPets(); track pet.position) {
+              <hlm-select-item [value]="pet.position">{{ pet.position }}. {{ pet.name }}</hlm-select-item>
+            }
+          </hlm-select-group>
+        </hlm-select-content>
+      </hlm-select>
+      <hlm-select class="min-w-0" [value]="values.opponentPosition" [itemToString]="petLabel"
+        [state]="active() ? null : 'closed'" (valueChange)="chooseOpponent($event)">
+        <label class="flex flex-col gap-1">
+          Opponent
+          <hlm-select-trigger class="w-full">
+            <hlm-select-value class="min-w-0 truncate" />
+          </hlm-select-trigger>
+        </label>
+        <hlm-select-content *hlmSelectPortal>
+          <hlm-select-group>
+            @for (pet of remainingOpponents(); track pet.position) {
+              <hlm-select-item [value]="pet.position">{{ pet.position }}. {{ pet.name }}</hlm-select-item>
+            }
+          </hlm-select-group>
+        </hlm-select-content>
+      </hlm-select>
+    </div>
+
+    <div class="grid grid-cols-3 gap-2 text-sm text-foreground">
+      @for (field of numberFields; track field.key) {
+        <label class="flex min-w-0 flex-col gap-1">
+          {{ field.label }}
+          <input hlmInput #numberInput type="number" [min]="field.min" [max]="field.max" step="1"
+            class="tabular-nums" [value]="values[field.key] ?? ''"
+            (input)="editNumber(field.key, numberInput.valueAsNumber)" />
+        </label>
+      }
+    </div>
+
+    @if (invalid()) {
+      <p class="text-sm text-destructive">Enter a pet level from 1 to 200 and counts from 0 to 20.</p>
+    } @else {
+      @let result = simulation();
+      @switch (result?.status) {
+        @case ('loading') {
+          <p class="flex items-center gap-2 py-1 text-xs text-muted-foreground">
+            <hlm-spinner class="size-3" /> Simulating…
+          </p>
+        }
+        @case ('error') {
+          <p class="text-sm text-destructive">{{ result.message }}</p>
+        }
+        @case ('success') {
+          <div class="grid grid-cols-5 gap-1 text-center text-xs">
+            @for (odds of result.results; track odds.level) {
+              <div class="flex flex-col gap-1 rounded border px-1 py-1.5">
+                <span class="text-muted-foreground" [title]="'Gladiator Level ' + odds.level">Glad. {{ odds.level }}</span>
+                <span class="font-semibold tabular-nums"
+                  [style.color]="'hsl(' + getWinRateHue(odds.winRatio) + ' 90% 68%)'">
+                  {{ odds.winRatio | percent: '1.0-2' }}
+                </span>
+              </div>
+            }
+          </div>
+        }
+      }
+    }
+  }
+</section>

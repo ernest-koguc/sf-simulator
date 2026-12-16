@@ -1,5 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { SfLabDatabase, type WindowPosition, type WindowSettings } from '../storage/SfLabDatabase';
+import { type Keybinding, normalizeKeybinding } from '../shared/keybinding/keybinding';
 
 export const MIN_TAB_HEIGHT = 200;
 export const MIN_WINDOW_OPACITY = 0.45;
@@ -9,6 +10,7 @@ const DEFAULT_SETTINGS: WindowSettings = {
   minimizedPosition: 0.5,
   opacity: 0.9,
   maxHeight: 460,
+  windowShortcut: null,
   dungeonColumnVisibility: {},
   dungeonColumnWidths: {},
 };
@@ -26,6 +28,7 @@ export class SettingsService {
   public readonly minimizedPosition = computed(() => this.settings().minimizedPosition);
   public readonly opacity = computed(() => this.settings().opacity);
   public readonly height = computed(() => this.settings().maxHeight);
+  public readonly windowShortcut = computed(() => this.settings().windowShortcut);
   public readonly dungeonColumnVisibility = computed(() => this.settings().dungeonColumnVisibility);
   public readonly dungeonColumnWidths = computed(() => this.settings().dungeonColumnWidths);
 
@@ -63,6 +66,10 @@ export class SettingsService {
     if (Number.isFinite(height)) {
       this.save({ maxHeight: normalizeHeight(height) });
     }
+  }
+
+  public setWindowShortcut(shortcut: Keybinding | null): void {
+    this.save({ windowShortcut: normalizeKeybinding(shortcut) });
   }
 
   public setDungeonColumnVisibility(dungeonColumnVisibility: WindowSettings['dungeonColumnVisibility']): void {
@@ -133,6 +140,7 @@ function normalizeSettings(saved: Partial<WindowSettings> | undefined): WindowSe
     maxHeight: typeof saved?.maxHeight === 'number' && Number.isFinite(saved.maxHeight)
       ? normalizeHeight(saved.maxHeight)
       : DEFAULT_SETTINGS.maxHeight,
+    windowShortcut: normalizeKeybinding(saved?.windowShortcut),
     dungeonColumnVisibility: Object.fromEntries(
       Object.entries(saved?.dungeonColumnVisibility ?? {}).filter(([id, visible]) => id !== 'name' && typeof visible === 'boolean'),
     ),

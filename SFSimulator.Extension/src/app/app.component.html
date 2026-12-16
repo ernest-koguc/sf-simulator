@@ -23,23 +23,25 @@
       @if (gameData.mode() === null) {
         <section class="flex min-h-0 flex-col gap-3 overflow-auto px-5 pb-5 pt-2">
           <h2 class="text-base font-semibold">Choose how <span hlmLead>SF Lab</span> uses game data</h2>
-          <p class="text-sm">If you enable simulations, SF Lab sends combat stats, dungeon progress, and viewed opponents’ combat stats to sfsimulator.xyz
-          over HTTPS to estimate win rates. The service may record these inputs in diagnostic logs.
-          This is necessary for things like dungeon and arena simulations.</p>
-          <p class="text-sm">If you don't enable simulations, you can still use Dailies -this tab reads game responses to show your character and daily progress. That processing stays in your browser.</p>
-          <p class="text-sm text-muted-foreground">You can change this choice in Settings at any point. If you’re already signed in, reload the game after choosing.</p>
+          <p class="text-sm">Enable simulations to see estimated win rates for Arena, Dungeons, and Pets.
+            SF Lab sends combat stats for your character, companions, and viewed opponents, along with dungeon progress and pet matchup settings, to sfsimulator.xyz over HTTPS.
+            The service may record these inputs in diagnostic logs.</p>
+          <p class="text-sm">You can track daily activities with simulations turned off. Daily tracking processes game data in your browser.</p>
+          <p class="text-sm text-muted-foreground">You can change your choice in SF Lab Settings at any time.
+            If you’re already signed in to a character, reload the game after choosing so SF Lab can sync your progress.</p>
           <div class="flex flex-wrap gap-2">
             <button hlmBtn type="button" variant="outline" (click)="chooseGameDataMode(false, $event)">Don't enable simulations</button>
             <button class='text-primary' hlmBtn type="button" variant="outline" (click)="chooseGameDataMode(true, $event)">Enable simulations</button>
           </div>
         </section>
       } @else {
-        <hlm-tabs tab='home' class="min-h-0">
+        <hlm-tabs [tab]="activeTab()" (tabActivated)="activeTab.set($event)" class="min-h-0">
           <hlm-tabs-list class='w-full shrink-0'>
             <button class="flex-0" hlmTabsTrigger="home"><ng-icon name='lucideHome'/></button>
             <button hlmTabsTrigger="dungeon" [disabled]="current == null || !gameData.simulationsEnabled()">Dungeons</button>
             <button hlmTabsTrigger='arena' [disabled]="current == null || !gameData.simulationsEnabled()">Arena</button>
             <button hlmTabsTrigger="dailies" [disabled]='current == null'>Dailies</button>
+            <button hlmTabsTrigger="pets" [disabled]="current == null || !gameData.simulationsEnabled()">Pets</button>
             <!-- <button class="flex-0" hlmTabsTrigger="logs"><ng-icon name='lucideHistory'/></button> -->
             <button class="flex-0" hlmTabsTrigger='settings'><ng-icon name='lucideSettings'/></button>
           </hlm-tabs-list>
@@ -52,6 +54,10 @@
           <div hlmTabsContent='arena' class='simulation-tab-content'>
             <arena-tab [style.height.px]='settings.height()'/>
           </div>
+          <tab-content hlmTabsContent='pets'>
+            <pet-tab [active]="activeTab() === 'pets' && !isMinimized && gameData.simulationsEnabled()" />
+          </tab-content>
+
           <tab-content hlmTabsContent='dailies'>
             <dailies-tab/>
           </tab-content>

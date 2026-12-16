@@ -21,9 +21,10 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { SfLabLogo } from './sf-lab-logo/sf-lab-logo.component';
 import { HomeTabComponent } from './tabs/home-tab/home-tab.component';
 import { TabContentComponent } from './tabs/tab-content/tab-content.component';
-import { LogsTabComponent } from './tabs/logs-tab/logs-tab.component';
 import { SettingsTabComponent } from './tabs/settings-tab/settings-tab.component';
 import { HlmLead } from '@spartan-ng/helm/typography';
+import { PetTabComponent } from './tabs/pet-tab/pet-tab.component';
+import { matchesKeybinding } from './shared/keybinding/keybinding';
 
 @Component({
   selector: 'sf-lab',
@@ -37,8 +38,8 @@ import { HlmLead } from '@spartan-ng/helm/typography';
     HomeTabComponent,
     DungeonTabComponent,
     ArenaTabComponent,
+    PetTabComponent,
     DailiesTabComponent,
-    LogsTabComponent,
     SettingsTabComponent,
     CdkDrag,
     CdkDragHandle,
@@ -47,6 +48,11 @@ import { HlmLead } from '@spartan-ng/helm/typography';
   providers: [provideIcons({ lucideHistory, lucideHome, lucideMaximize2, lucideMinus, lucideSettings })],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css',
+  host: {
+    '[attr.data-window-shortcut]': "settings.windowShortcut() ? '' : null",
+    '(window:keydown)': 'onWindowShortcut($event)',
+    '(window:sf-lab-keydown)': 'onWindowShortcut($event)',
+  },
   encapsulation: ViewEncapsulation.ShadowDom,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -58,6 +64,7 @@ export class AppComponent {
   public sessionManager = inject(SessionManager);
   public readonly settings = inject(SettingsService);
   protected readonly gameData = inject(GameDataPreferences);
+  protected readonly activeTab = signal('home');
   private readonly minimized = signal<boolean | null>(null);
   protected readonly isMinimized = computed(() => this.minimized() ?? (this.gameData.mode() !== null));
 
@@ -84,6 +91,29 @@ export class AppComponent {
 
   protected toggleMinimized(): void {
     this.minimized.set(!this.isMinimized());
+  }
+
+  protected onWindowShortcut(event: Event): void {
+    const shortcut = this.settings.windowShortcut();
+    if (!shortcut || !this.gameData.ready() || !(event instanceof KeyboardEvent)
+      || event.defaultPrevented || !matchesKeybinding(event, shortcut)) {
+      return;
+    }
+
+    const target = event.composedPath()[0];
+    if (target instanceof HTMLElement && (target.isContentEditable
+      || target.matches('input, textarea, select, [role="textbox"], [role="slider"], [data-keybinding-recording]'))) {
+      return;
+    }
+    if ((event.key === ' ' || event.key === 'Enter') && !event.ctrlKey && !event.altKey && !event.metaKey
+      && target instanceof Element && target.closest('button, a[href], summary')) {
+      return;
+    }
+
+    event.preventDefault();
+    if (!event.repeat) {
+      this.toggleMinimized();
+    }
   }
 
   protected chooseGameDataMode(simulations: boolean, event: Event): void {

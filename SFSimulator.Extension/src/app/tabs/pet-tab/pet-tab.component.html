@@ -1,0 +1,37 @@
+@if (allDefeated()) {
+  <p class="text-sm text-muted-foreground">All pet dungeons have been beaten.</p>
+} @else if (habitats(); as habitats) {
+  <div class="flex flex-col gap-3">
+    <div class="flex flex-wrap items-end gap-2">
+      <label class="flex flex-col gap-1 text-sm font-medium">
+        Gladiator Level
+        <input hlmInput #gladiator type="number" min="0" [max]="maxGladiatorLevel" step="1"
+          class="w-28 tabular-nums" [value]="gladiatorLevel() ?? ''"
+          (input)="updateGladiatorLevel(gladiator.valueAsNumber)" />
+      </label>
+      <div class="size-8 shrink-0">
+        @if (gladiatorLevel() !== syncedGladiatorLevel()) {
+          <button hlmBtn type="button" variant="ghost" size="icon-sm" title="Restore defaults"
+            (click)="gladiatorLevel.set(syncedGladiatorLevel())">
+            <ng-icon name="lucideUndo2" />
+          </button>
+        }
+      </div>
+      <button hlmBtn type="button" variant="clear" size="icon-sm" class="ml-auto" title="Refresh pet simulations"
+        [disabled]="gladiatorLevels().length === 0" (click)="rerun()">
+        <ng-icon name="lucideRefreshCw" />
+      </button>
+    </div>
+
+    @if (gladiatorLevels().length === 0) {
+      <p class="text-sm text-destructive">Enter a Gladiator Level from 0 to {{ maxGladiatorLevel }}.</p>
+    }
+
+    @for (habitat of habitats; track habitat.element) {
+      <pet-dungeon-card [habitat]="habitat" [active]="active()" [refresh]="refresh()"
+        [gladiatorLevels]="gladiatorLevels()" />
+    }
+  </div>
+} @else {
+  <p class="text-sm text-muted-foreground">Open Pets in the game to sync your pet dungeons.</p>
+}

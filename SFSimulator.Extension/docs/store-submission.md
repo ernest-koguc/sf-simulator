@@ -65,11 +65,12 @@ Declare **Website content** for game response data used by the overlay and the c
 ## Reviewer test instructions
 
 1. Install the package and open `https://play.sfgame.net/` in a regular browser window. The SF Lab panel opens to the game-data choice on first use.
-2. Select **Use daily tracker**. Sign in with the reviewer test account and open **Dailies**. The Dailies tab becomes available after the game sends character information. Online simulations remain off.
-3. Open **Settings** using the gear button and select **Enable simulations**. Open **Dungeons** to see win-rate estimates for the test character’s available dungeons.
-4. Open Arena in the game and view the opponent profiles. Open **Arena** in SF Lab to see estimates. View another player profile to see it under **Other players**.
-5. In **Settings**, select **Turn off simulations**. Dailies stays available and SF Lab stops sending new simulation requests.
+2. Select **Don't enable simulations** to use the daily tracker. In the game’s character selection, choose **New Character** to create your own local character. The game lets you start playing without an email address or password. Open **Dailies** in SF Lab once the character has loaded. [Shakes & Fidget character validation](https://playa-games.helpshift.com/hc/en/4-shakes-fidget-1653988985/faq/19-character-validation/).
+3. Use SF Lab’s gear button to open **Settings**. Select **Enable simulations** to enable online estimates. Select **Turn off simulations** to return to local tracking.
+4. To see live win rates, use your own character with a dungeon unlocked and Arena opponents available. Enable simulations, then open **Dungeons** in SF Lab. For Arena estimates, open Arena in the game and view the opponent profiles, then open **Arena** in SF Lab. Available fights depend on your character’s progress. The listing screenshots show both tables with sample data. [Shakes & Fidget feature unlocks](https://playa-games.helpshift.com/hc/en/4-shakes-fidget-1653988985/faq/115-game-feature-overview/).
 
-Provide a dedicated game account with a character that has unlocked Dungeons and Arena. Enter its credentials only in Chrome’s private **Test instructions** tab and AMO’s private **Notes for Reviewers**. [Chrome test instructions](https://developer.chrome.com/docs/webstore/cws-dashboard-test-instructions), [Mozilla review requirements](https://extensionworkshop.com/documentation/publish/add-on-policies/).
+Playa Games limits each character or account to a single user. Use the steps above in Chrome’s optional **Test instructions** tab. [Shakes & Fidget account-sharing rules](https://playa-games.helpshift.com/hc/en/4-shakes-fidget-1653988985/faq/264-account-sharing/), [Chrome test instructions](https://developer.chrome.com/docs/webstore/cws-dashboard-test-instructions).
+
+Mozilla asks for testing credentials when an account is needed to exercise a feature. For AMO, explain the account-sharing rule in **Notes for Reviewers** and ask whether a reviewer-created local character and a recorded walkthrough of the progression-gated features will suffice. [Mozilla review requirements](https://extensionworkshop.com/documentation/publish/add-on-policies/#submission-guidelines).
 
 For AMO reviewers, the bundled `@ng-icons/core` renderer uses `innerHTML` in its server-rendering branch. SF Lab registers its icons from the bundled Lucide library. The source archive includes the application and lockfile for reproducing the minified bundle.

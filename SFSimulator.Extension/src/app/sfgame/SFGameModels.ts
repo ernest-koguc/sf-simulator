@@ -153,7 +153,17 @@ export enum ScrollType {
   ArenaGold = 101,
 }
 
+export const petElements = ['Shadow', 'Light', 'Earth', 'Fire', 'Water'] as const;
+export type PetElement = typeof petElements[number];
+
+export type PetHabitat = {
+  element: PetElement;
+  levels: number[];
+  defeated: number;
+};
+
 export type Pets = {
+  Habitats: PetHabitat[];
   Shadow: number;
   Light: number;
   Earth: number;

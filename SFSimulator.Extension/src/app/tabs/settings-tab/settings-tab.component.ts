@@ -5,10 +5,11 @@ import { HlmSliderImports } from '@spartan-ng/helm/slider';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { GameDataPreferences } from '../../services/GameDataPreferences';
 import { MIN_TAB_HEIGHT, MIN_WINDOW_OPACITY, SettingsService } from '../../services/SettingsService';
+import { KeybindingComponent } from '../../shared/keybinding/keybinding.component';
 
 @Component({
   selector: 'settings-tab',
-  imports: [HlmButton, HlmFieldImports, HlmInputImports, HlmSliderImports],
+  imports: [HlmButton, HlmFieldImports, HlmInputImports, HlmSliderImports, KeybindingComponent],
   templateUrl: './settings-tab.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
