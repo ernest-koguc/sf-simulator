@@ -55,17 +55,18 @@
         <section>
             <h2>Game data in your browser</h2>
             <p>When you choose the daily tracker or enable simulations, SF Lab reads game command responses received by the Shakes &amp; Fidget tab. It uses character and server details, game progress, and details of player profiles you view to display the character, daily activities, and simulation results. SF Lab processes this data in tab memory for the duration of the page session.</p>
-            <p>Your data-sharing choice and display preferences remain in IndexedDB for the game site. Display preferences include overlay position, size, opacity, and table layout. You can clear the saved preferences by clearing site data for <code>sfgame.net</code> and <code>play.sfgame.net</code> in your browser settings. This also clears other data those sites store in your browser.</p>
+            <p>Your data-sharing choice and settings remain in IndexedDB for the game site. These settings include the window shortcut, overlay position, size, opacity, and table layout. You can clear the saved preferences by clearing site data for <code>sfgame.net</code> and <code>play.sfgame.net</code> in your browser settings. This also clears other data those sites store in your browser.</p>
         </section>
 
         <section>
             <h2>Online fight simulations</h2>
-            <p>If you enable online simulations, SF Lab sends the inputs needed to calculate win rates over HTTPS to the SF Simulator service at <code>sfsimulator.xyz</code>. Requests can refresh automatically as your character, dungeon progress, or viewed opponents change.</p>
+            <p>If you enable online simulations, SF Lab sends the inputs needed to calculate win rates over HTTPS to the SF Simulator service at <code>sfsimulator.xyz</code>. Requests can refresh automatically as your character, dungeon progress, or viewed opponents change. Pet dungeon estimates can also refresh when you open the Pets tab or change a matchup.</p>
             <ul>
                 <li>Dungeon requests include your character’s and companions’ combat stats, derived equipment and bonus values, and dungeon progress.</li>
                 <li>Arena requests include your character’s and viewed opponents’ combat stats and derived equipment and bonus values. SF Lab uses temporary numbers to match returned win rates to opponents on your screen.</li>
+                <li>Pet dungeon requests include the habitat element, the selected pet and its level, the selected dungeon opponent, the numbers of collected pets and pets at level 100 or above in that habitat, and the Gladiator levels to compare. SF Lab uses your game progress to suggest a matchup, which you can adjust in the Pets tab.</li>
             </ul>
-            <p>Player names, game account IDs, and raw game responses stay in the browser. The simulation request uses the fields listed above and temporary opponent references. The HTTPS connection exposes ordinary network information to the service, including your IP address and the requesting game site’s origin.</p>
+            <p>Player names, game account IDs, and raw game responses stay in the browser. The HTTPS connection exposes ordinary network information to the service, including your IP address and the requesting game site’s origin.</p>
             <p>The SF Simulator service processes inputs to return fight estimates. Its operational logs can include request inputs and metadata such as the endpoint, response status, and timing for troubleshooting.</p>
             <p>SF Simulator sends server diagnostic logs to Sentry (Functional Software, Inc.), which processes them on behalf of Ernest Koguc. Sentry retains the structured request logs for 30 days. The store versions of SF Lab ship with client-side diagnostic reporting disabled.</p>
             <p>Webio hosts SF Simulator and processes requests to deliver the service. Its web server logs may include connection information such as IP addresses and request times. For how Webio handles and retains this information, see <a href="https://www.webio.pl/polityka-prywatnosci.html">Webio’s privacy policy</a>.</p>

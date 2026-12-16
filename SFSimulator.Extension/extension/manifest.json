@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SF Lab",
-  "version": "0.1",
+  "version": "0.2",
   "description": "Track daily activities and estimate dungeon and arena win rates in Shakes & Fidget.",
   "incognito": "not_allowed",
   "icons": {
