@@ -1,9 +1,0 @@
-Features for the extension:
-- dailies - need to test and add missing
-- discord
-- logs tab
-- possibility to minimize extension somehow
-- settings tab
-  - opacity
-  - height of extension
-  - sorting in dungeon simulator (by win ratio or by experience * wr)

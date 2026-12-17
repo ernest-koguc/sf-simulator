@@ -18,6 +18,12 @@ import { petNames } from './pet-names';
 
 const MAX_PET_LEVEL = 200;
 const PETS_PER_HABITAT = 20;
+const mainAttributePerLevel = [
+  10, 11, 12, 13, 14,
+  16, 18, 20, 25, 30,
+  35, 40, 50, 60, 70,
+  80, 100, 130, 160, 160,
+];
 const numberFields = [
   { key: 'level', label: 'Pet Level', min: 1, max: MAX_PET_LEVEL },
   { key: 'pack', label: 'Pack', min: 0, max: PETS_PER_HABITAT },
@@ -76,7 +82,11 @@ export class PetDungeonCardComponent {
   protected readonly petLabel = (position: number) => `${position}. ${petNames[this.habitat().element][position - 1]}`;
   protected readonly defaults = computed<Matchup>(() => {
     const obtained = this.obtainedPets();
-    const [best] = [...obtained].sort((left, right) => right.level - left.level || right.position - left.position);
+    const [best] = [...obtained].sort((left, right) => {
+      const leftBaseMainAttribute = mainAttributePerLevel[left.position - 1] * (left.level + 1);
+      const rightBaseMainAttribute = mainAttributePerLevel[right.position - 1] * (right.level + 1);
+      return rightBaseMainAttribute - leftBaseMainAttribute || right.level - left.level || right.position - left.position;
+    });
     return {
       position: best?.position ?? 0,
       level: best?.level ?? null,
