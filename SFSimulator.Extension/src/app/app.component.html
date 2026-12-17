@@ -14,7 +14,7 @@
         <span class="extension-title-text font-semibold text-xl">SF Lab</span>
       </div>
       <button hlmBtn type="button" variant="ghost" size="icon-sm"
-        [title]="isMinimized ? 'Restore SF Lab' : 'Minimize SF Lab'"
+        [title]="windowToggleTitle()"
         (click)="toggleMinimized()">
         <ng-icon [name]="isMinimized ? 'lucideMaximize2' : 'lucideMinus'" />
       </button>

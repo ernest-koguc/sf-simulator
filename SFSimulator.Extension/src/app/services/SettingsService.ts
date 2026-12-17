@@ -10,7 +10,7 @@ const DEFAULT_SETTINGS: WindowSettings = {
   minimizedPosition: 0.75,
   opacity: 0.9,
   maxHeight: 460,
-  windowShortcut: null,
+  windowShortcut: { key: 'e', ctrlKey: true, altKey: false, shiftKey: false, metaKey: false },
   dungeonColumnVisibility: {},
   dungeonColumnWidths: {},
 };
@@ -28,7 +28,10 @@ export class SettingsService {
   public readonly minimizedPosition = computed(() => this.settings().minimizedPosition);
   public readonly opacity = computed(() => this.settings().opacity);
   public readonly height = computed(() => this.settings().maxHeight);
-  public readonly windowShortcut = computed(() => this.settings().windowShortcut);
+  public readonly windowShortcut = computed(() => {
+    const shortcut = this.settings().windowShortcut;
+    return shortcut === 'disabled' ? null : shortcut;
+  });
   public readonly dungeonColumnVisibility = computed(() => this.settings().dungeonColumnVisibility);
   public readonly dungeonColumnWidths = computed(() => this.settings().dungeonColumnWidths);
 
@@ -69,7 +72,7 @@ export class SettingsService {
   }
 
   public setWindowShortcut(shortcut: Keybinding | null): void {
-    this.save({ windowShortcut: normalizeKeybinding(shortcut) });
+    this.save({ windowShortcut: normalizeKeybinding(shortcut) ?? 'disabled' });
   }
 
   public setDungeonColumnVisibility(dungeonColumnVisibility: WindowSettings['dungeonColumnVisibility']): void {
@@ -140,7 +143,9 @@ function normalizeSettings(saved: Partial<WindowSettings> | undefined): WindowSe
     maxHeight: typeof saved?.maxHeight === 'number' && Number.isFinite(saved.maxHeight)
       ? normalizeHeight(saved.maxHeight)
       : DEFAULT_SETTINGS.maxHeight,
-    windowShortcut: normalizeKeybinding(saved?.windowShortcut),
+    windowShortcut: saved?.windowShortcut === 'disabled'
+      ? 'disabled'
+      : normalizeKeybinding(saved?.windowShortcut) ?? DEFAULT_SETTINGS.windowShortcut,
     dungeonColumnVisibility: Object.fromEntries(
       Object.entries(saved?.dungeonColumnVisibility ?? {}).filter(([id, visible]) => id !== 'name' && typeof visible === 'boolean'),
     ),

@@ -24,7 +24,7 @@ import { TabContentComponent } from './tabs/tab-content/tab-content.component';
 import { SettingsTabComponent } from './tabs/settings-tab/settings-tab.component';
 import { HlmLead } from '@spartan-ng/helm/typography';
 import { PetTabComponent } from './tabs/pet-tab/pet-tab.component';
-import { matchesKeybinding } from './shared/keybinding/keybinding';
+import { keybindingLabels, matchesKeybinding } from './shared/keybinding/keybinding';
 
 @Component({
   selector: 'sf-lab',
@@ -67,6 +67,11 @@ export class AppComponent {
   protected readonly activeTab = signal('home');
   private readonly minimized = signal<boolean | null>(null);
   protected readonly isMinimized = computed(() => this.minimized() ?? (this.gameData.mode() !== null));
+  protected readonly windowToggleTitle = computed(() => {
+    const action = this.isMinimized() ? 'Restore SF Lab' : 'Minimize SF Lab';
+    const shortcut = this.settings.windowShortcut();
+    return shortcut ? `${action} (${keybindingLabels(shortcut).join(' + ')})` : action;
+  });
 
   private readonly windowDrag = viewChild(CdkDrag);
 

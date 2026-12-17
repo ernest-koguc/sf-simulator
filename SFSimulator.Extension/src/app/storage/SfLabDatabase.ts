@@ -12,7 +12,7 @@ export interface WindowSettings {
   minimizedPosition: number;
   opacity: number;
   maxHeight: number;
-  windowShortcut: Keybinding | null;
+  windowShortcut: Keybinding | 'disabled';
   dungeonColumnVisibility: Record<string, boolean>;
   dungeonColumnWidths: Record<string, number>;
 }
