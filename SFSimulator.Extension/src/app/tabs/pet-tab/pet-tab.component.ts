@@ -4,9 +4,17 @@ import { lucideRefreshCw, lucideUndo2 } from '@ng-icons/lucide';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { SessionManager } from '../../services/SessionManager';
+import { classConfigurations, type MainAttribute } from '../../sfgame/ClassConfiguration';
+import { AttributeType, type PetElement } from '../../sfgame/SFGameModels';
 import { PetDungeonCardComponent } from './pet-dungeon-card.component';
 
 const MAX_GLADIATOR_LEVEL = 15;
+const habitatByAttribute: Record<MainAttribute, PetElement> = {
+  [AttributeType.Strength]: 'Water',
+  [AttributeType.Dexterity]: 'Light',
+  [AttributeType.Intelligence]: 'Earth',
+};
+const attributeHabitats = Object.values(habitatByAttribute).sort();
 
 @Component({
   selector: 'pet-tab',
@@ -20,7 +28,17 @@ export class PetTabComponent {
   readonly active = input.required<boolean>();
 
   protected readonly maxGladiatorLevel = MAX_GLADIATOR_LEVEL;
-  protected readonly habitats = this.sessions.select(({ pets }) => pets?.Habitats ?? null);
+  protected readonly habitats = this.sessions.select(({ pets, ownPlayerSave }) => {
+    if (!pets) {
+      return null;
+    }
+
+    const primary = ownPlayerSave
+      ? habitatByAttribute[classConfigurations[ownPlayerSave.Class].mainAttribute]
+      : 'Light';
+    const order: PetElement[] = [primary, 'Shadow', 'Fire', ...attributeHabitats.filter(element => element !== primary)];
+    return [...pets.Habitats].sort((left, right) => order.indexOf(left.element) - order.indexOf(right.element));
+  });
   protected readonly allDefeated = computed(() => this.habitats()?.every(habitat => habitat.defeated === 20) ?? false);
   protected readonly syncedGladiatorLevel = this.sessions.select(({ tower }) => tower?.Underworld.Gladiator ?? 0);
   protected readonly gladiatorLevel = linkedSignal<number | null>(() => {
