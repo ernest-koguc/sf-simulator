@@ -7,7 +7,7 @@ export const MIN_WINDOW_OPACITY = 0.45;
 
 const DEFAULT_SETTINGS: WindowSettings = {
   position: null,
-  minimizedPosition: 0.5,
+  minimizedPosition: 0.75,
   opacity: 0.9,
   maxHeight: 460,
   windowShortcut: null,

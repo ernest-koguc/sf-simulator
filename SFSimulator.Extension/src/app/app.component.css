@@ -56,7 +56,7 @@
 }
 
 .extension-panel-minimized {
-  --minimized-position: 50%;
+  --minimized-position: 75%;
   top: var(--minimized-position);
   left: auto;
   right: 0;
