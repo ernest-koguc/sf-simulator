@@ -12,7 +12,7 @@ public partial class EndpointDialog : ComponentBase, IDisposable
     public static DefDialogOptions PreferredDialogOptions => new()
     {
         Width = "80%",
-        Height = "80%",
+        Height = "100%",
         ShowClose = false,
         ShowTitle = false,
         ContentCssClass = "endpoint-dialog-wrapper",
